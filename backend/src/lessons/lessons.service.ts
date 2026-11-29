@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '../prisma/prisma.service';
 import { Lesson } from './entities/lesson.entity';
+import { LessonFiltersDto } from './dto/lesson-filters.dto';
 
 @Injectable()
 export class LessonsService {
@@ -8,12 +10,32 @@ export class LessonsService {
     private readonly prisma: PrismaService,
   ) {}
 
-  async findAll(): Promise<Lesson[]> {
+  async findAll(
+    filters: LessonFiltersDto = new LessonFiltersDto(),
+  ): Promise<Lesson[]> {
     const lessons = await this.prisma.lesson.findMany({
       where: {
         schedule: {
           status: 'PUBLISHED',
+
+          ...(filters.academicWeekId !== undefined && {
+            academicWeekId: filters.academicWeekId,
+          }),
         },
+
+        ...(filters.studyGroupId !== undefined && {
+          groupAcademicYear: {
+            studyGroupId: filters.studyGroupId,
+          },
+        }),
+
+        ...(filters.teacherId !== undefined && {
+          teacherId: filters.teacherId,
+        }),
+
+        ...(filters.classroomId !== undefined && {
+          classroomId: filters.classroomId,
+        }),
       },
 
       include: {
@@ -21,6 +43,7 @@ export class LessonsService {
         teacher: true,
         classroom: true,
         subgroup: true,
+
         groupAcademicYear: {
           include: {
             studyGroup: true,
@@ -74,4 +97,3 @@ export class LessonsService {
     });
   }
 }
-
