@@ -1,8 +1,11 @@
-node_modules
-# Keep environment variables out of version control
-.env
+# Зависимости
+node_modules/
 
-/src/generated/prisma
+# Переменные окружения и секреты
+.env
+.env.*
+!.env.example
+
 # Автоматически созданные инструкции для ИИ-ассистентов
 /.agents/skills/prisma-*/
 /.claude/
