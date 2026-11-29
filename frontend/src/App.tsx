@@ -1,86 +1,265 @@
+import { useState } from 'react';
 
-import { useEffect, useState } from 'react';
-import type { Lesson } from './types/lesson';
-import { fetchLessons } from './api/lessons';
+import { useScheduleCatalogs } from './hooks/useScheduleCatalogs';
+import { useLessons } from './hooks/useLessons';
+
+import { WeekNavigation } from './components/WeekNavigation';
+import { ScheduleFilters } from './components/ScheduleFilters';
+import { ScheduleView } from './components/ScheduleView';
+
+import { selectInitialAcademicWeek } from './utils/date';
+
+import type { LessonFilters } from './types/lesson-filters';
+
 import './App.css';
 
+
+import { useAccessibility } from './hooks/useAccessibility';
+import { AccessibilityPanel } from './components/AccessibilityPanel';
+
 function App() {
-  const [lessons, setLessons] = useState<Lesson[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const accessibility = useAccessibility();
+  const [filters, setFilters] =
+    useState<LessonFilters>({});
 
-  useEffect(() => {
-    let active = true;
+  const catalogs = useScheduleCatalogs();
 
-    async function loadLessons() {
-      try {
-        const data = await fetchLessons();
+  const selectedWeek =
+    catalogs.academicWeeks.find(
+      (week) => week.id === filters.academicWeekId,
+    ) ??
+    selectInitialAcademicWeek(
+      catalogs.academicWeeks,
+    );
 
-        if (active) {
-          setLessons(data);
-        }
-      } catch {
-        if (active) {
-          setError('Не удалось загрузить расписание. Проверьте работу backend.');
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    }
+  const activeFilters: LessonFilters = {
+    ...filters,
+    academicWeekId: selectedWeek?.id,
+  };
 
-    void loadLessons();
+  const lessonsState = useLessons(
+    activeFilters,
+    Boolean(
+      selectedWeek?.hasPublishedSchedule &&
+      !catalogs.isLoading &&
+      !catalogs.error,
+    ),
+  );
 
-    return () => {
-      active = false;
-    };
-  }, []);
+  function handleWeekChange(weekId: number) {
+    setFilters((previous) => ({
+      ...previous,
+      academicWeekId: weekId,
+    }));
+  }
+
+  function handleFiltersChange(
+    newFilters: LessonFilters,
+  ) {
+    setFilters(newFilters);
+  }
 
   return (
-    <main className="schedule-page">
-      <header className="schedule-header">
-        <p className="schedule-eyebrow">
+    <div className="app">
+      <a
+        className="skip-link"
+        href="#main-content"
+      >
+        Перейти к расписанию
+      </a>
+
+      
+      <header className="site-header">
+        <div className="site-header__content">
+          <div className="site-header__brand">
+            <p className="site-header__organization">
+              Екатеринбургская духовная семинария
+            </p>
+
+            <p className="site-header__subtitle">
+              Электронное расписание
+            </p>
+          </div>
+
+          <AccessibilityPanel
+            settings={accessibility.settings}
+            onToggle={accessibility.toggleAccessibility}
+            onFontSizeChange={accessibility.changeFontSize}
+            onContrastChange={accessibility.changeContrast}
+            onReset={accessibility.resetSettings}
+          />
+        </div>
+      </header>
+
+
+      <main
+        id="main-content"
+        className="main-content"
+        tabIndex={-1}
+      >
+        <div className="page-heading">
+          <h1>Расписание занятий</h1>
+
+          <p>
+            Просмотр учебного расписания по группам,
+            преподавателям и аудиториям.
+          </p>
+        </div>
+
+        {catalogs.isLoading ? (
+          <div
+            className="status-panel status-panel--loading"
+            role="status"
+          >
+            <h2>Загрузка данных</h2>
+
+            <p>
+              Получаем учебные недели и справочники...
+            </p>
+          </div>
+        ) : catalogs.error ? (
+          <div
+            className="status-panel status-panel--error"
+            role="alert"
+          >
+            <h2>Не удалось загрузить данные</h2>
+
+            <p>{catalogs.error}</p>
+
+            <button
+              type="button"
+              onClick={catalogs.reload}
+            >
+              Повторить загрузку
+            </button>
+          </div>
+        ) : !selectedWeek ? (
+          <div
+            className="status-panel"
+            role="status"
+          >
+            <h2>Учебные недели отсутствуют</h2>
+
+            <p>
+              Информация об учебных периодах
+              пока недоступна.
+            </p>
+
+            <button
+              type="button"
+              onClick={catalogs.reload}
+            >
+              Обновить данные
+            </button>
+          </div>
+        ) : (
+          <>
+            <WeekNavigation
+              weeks={catalogs.academicWeeks}
+              selectedWeekId={selectedWeek.id}
+              onWeekChange={handleWeekChange}
+            />
+
+            <ScheduleFilters
+              studyGroups={catalogs.studyGroups}
+              teachers={catalogs.teachers}
+              classrooms={catalogs.classrooms}
+              filters={activeFilters}
+              onFiltersChange={handleFiltersChange}
+            />
+
+            {!selectedWeek.hasPublishedSchedule ? (
+              <div
+                className="status-panel status-panel--empty"
+                role="status"
+              >
+                <h2>Расписание пока не опубликовано</h2>
+
+                <p>
+                  Расписание на выбранную учебную
+                  неделю ещё недоступно.
+                </p>
+
+                <p>
+                  Выберите другую неделю или
+                  проверьте расписание позднее.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={catalogs.reload}
+                >
+                  Обновить данные
+                </button>
+              </div>
+            ) : lessonsState.isLoading ? (
+              <div
+                className="status-panel status-panel--loading"
+                role="status"
+              >
+                <h2>Загрузка расписания</h2>
+
+                <p>
+                  Получаем учебные занятия...
+                </p>
+              </div>
+            ) : lessonsState.error ? (
+              <div
+                className="status-panel status-panel--error"
+                role="alert"
+              >
+                <h2>Не удалось загрузить расписание</h2>
+
+                <p>{lessonsState.error}</p>
+
+                <button
+                  type="button"
+                  onClick={lessonsState.reload}
+                >
+                  Повторить загрузку
+                </button>
+              </div>
+            ) : lessonsState.lessons.length === 0 ? (
+              <div
+                className="status-panel status-panel--empty"
+                role="status"
+              >
+                <h2>Занятия не найдены</h2>
+
+                <p>
+                  На выбранную неделю нет занятий,
+                  соответствующих заданным фильтрам.
+                </p>
+              </div>
+            ) : null}
+
+            <div
+              hidden={
+                !selectedWeek.hasPublishedSchedule ||
+                lessonsState.isLoading ||
+                Boolean(lessonsState.error) ||
+                lessonsState.lessons.length === 0
+              }
+            >
+              <ScheduleView
+                week={selectedWeek}
+                lessons={lessonsState.lessons}
+              />
+            </div>
+          </>
+        )}
+      </main>
+
+      <footer className="site-footer">
+        <p>
           Екатеринбургская духовная семинария
         </p>
 
-        <h1>Расписание занятий</h1>
-
         <p>
-          Демонстрационная версия электронного расписания
+          Сервис электронного расписания
         </p>
-      </header>
-
-      {loading && (
-        <p role="status">Загрузка расписания...</p>
-      )}
-
-      {error && (
-        <p role="alert">{error}</p>
-      )}
-
-      {!loading && !error && lessons.length === 0 && (
-        <p>На выбранный период занятий пока нет.</p>
-      )}
-
-      {!loading && !error && (
-        <section className="lesson-list" aria-label="Список занятий">
-          {lessons.map((lesson) => (
-            <article className="lesson-card" key={lesson.id}>
-              <p className="lesson-date">
-                {lesson.date} · {lesson.startTime}–{lesson.endTime}
-              </p>
-
-              <h2>{lesson.discipline}</h2>
-
-              <p>{lesson.lessonType} · {lesson.studyGroup}</p>
-              <p>Преподаватель: {lesson.teacher}</p>
-              <p>Аудитория: {lesson.classroom}</p>
-            </article>
-          ))}
-        </section>
-      )}
-    </main>
+      </footer>
+    </div>
   );
 }
 

@@ -1,56 +1,1287 @@
+/* ==========================================
+   Общая структура приложения
+   ========================================== */
 
-#root {
-  width: 100%;
-  max-width: none;
-  border: none;
-  text-align: left;
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
 
-.schedule-page {
+.main-content {
   width: 100%;
-  max-width: 1000px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 40px 24px;
-  box-sizing: border-box;
+  padding: 36px 24px 48px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  flex: 1;
 }
 
-.schedule-header {
-  margin-bottom: 32px;
+/* ==========================================
+   Доступность: переход к основному содержимому
+   ========================================== */
+
+.skip-link {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+
+  padding: 12px 20px;
+  border-radius: var(--radius-small);
+
+  background: var(--color-primary);
+  color: #ffffff;
+
+  transform: translateY(-200%);
 }
 
-.schedule-eyebrow {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-h);
+.skip-link:focus {
+  transform: translateY(0);
+  outline-color: #ffffff;
 }
 
-.schedule-header h1 {
-  font-size: 36px;
-  margin: 12px 0;
+/* ==========================================
+   Шапка сайта
+   ========================================== */
+
+.site-header {
+  background-color: var(--color-header);
+  border-top: 4px solid var(--color-accent);
 }
 
-.lesson-list {
+.site-header__content {
+  width: 100%;
+}
+
+.site-header__brand {
+  width: 100%;
+}
+
+.site-header__organization {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px 24px;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.3;
+
+  color: var(--color-primary);
+  overflow-wrap: anywhere;
+}
+
+.site-header__subtitle {
+  padding: 14px max(24px, calc((100% - 1272px) / 2));
+
+  background-color: var(--color-primary);
+  color: #ffffff;
+
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.025em;
+}
+
+/* ==========================================
+   Заголовок страницы
+   ========================================== */
+
+.page-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.page-heading h1 {
+  color: var(--color-primary);
+}
+
+.page-heading p {
+  max-width: 800px;
+
+  color: var(--color-muted);
+  font-size: 1rem;
+}
+
+/* ==========================================
+   Навигация по учебным неделям
+   ========================================== */
+
+.week-navigation {
+  padding: 24px;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-card);
+
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.week-navigation__header {
   display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 20px;
+}
+
+.week-navigation__arrow {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.week-navigation__period {
+  text-align: center;
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.week-navigation__period h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  color: var(--color-primary);
+}
+
+.week-navigation__period p {
+  font-size: 0.9375rem;
+  color: var(--color-muted);
+}
+
+.week-navigation__controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.week-navigation__select {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  flex: 1;
+  min-width: 0;
+}
+
+.week-navigation__today {
+  flex-shrink: 0;
+}
+
+.week-status {
+  padding: 12px 16px;
+  border-radius: var(--radius-small);
+
+  text-align: center;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.week-status--published {
+  background-color: var(--color-accent-light);
+  color: var(--color-success);
+}
+
+.week-status--unpublished {
+  background-color: #f4eee2;
+  color: #70521d;
+}
+
+/* ==========================================
+   Фильтры расписания
+   ========================================== */
+
+.schedule-filters {
+  padding: 24px;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-card);
+
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.schedule-filters__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.schedule-filters__header span {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.schedule-filters__fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
-.lesson-card {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 24px;
-  background: var(--bg);
+.schedule-filters__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 
-.lesson-card h2 {
-  font-size: 22px;
-  margin: 0 0 12px;
+.schedule-filters__actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
-.lesson-card p {
-  margin: 8px 0;
+.schedule-filters__reset:not(:disabled) {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
 }
 
-.lesson-date {
+.schedule-filters__reset:hover:not(:disabled) {
+  background-color: var(--color-accent-light);
+}
+
+/* ==========================================
+   Управление представлением расписания
+   ========================================== */
+
+.schedule-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.schedule-view__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.schedule-view__switch {
+  display: flex;
+  gap: 4px;
+
+  padding: 4px;
+
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+
+.view-button {
+  min-width: 100px;
+  border-color: transparent;
+
+  background-color: transparent;
+  color: var(--color-primary);
+}
+
+.view-button:hover:not(:disabled) {
+  background-color: var(--color-accent-light);
+  color: var(--color-primary);
+}
+
+.view-button--active,
+.view-button--active:hover:not(:disabled) {
+  background-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.schedule-view__count {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+/* ==========================================
+   Выбор календарного дня
+   ========================================== */
+
+.schedule-view__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.day-button {
+  min-width: 0;
+  padding: 12px 8px;
+
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border-color: var(--color-border);
+
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.day-button:hover:not(:disabled) {
+  background-color: var(--color-accent-light);
+  color: var(--color-primary);
+}
+
+.day-button--active,
+.day-button--active:hover:not(:disabled) {
+  background-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.day-button[aria-current="date"] {
+  border: 2px solid var(--color-accent-dark);
+}
+
+/* ==========================================
+   Недельное расписание
+   ========================================== */
+
+.week-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.week-schedule__day,
+.day-schedule {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-card);
+
+  min-width: 0;
+}
+
+.week-schedule__day--today {
+  border: 2px solid var(--color-accent-dark);
+}
+
+.week-schedule__header,
+.day-schedule__header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  padding: 16px 20px;
+
+  border-radius: var(--radius-medium)
+    var(--radius-medium) 0 0;
+
+  background-color: var(--color-accent-dark);
+  color: #ffffff;
+}
+
+.week-schedule__header h2,
+.day-schedule__header h2 {
+  color: #ffffff;
+  font-size: 1.125rem;
+}
+
+.week-schedule__header h2::first-letter,
+.day-schedule__header h2::first-letter {
+  text-transform: uppercase;
+}
+
+.week-schedule__count,
+.day-schedule__count {
+  margin-left: auto;
+
+  color: #ffffff;
+  font-size: 0.875rem;
+}
+
+.today-label {
+  padding: 4px 10px;
+  border-radius: var(--radius-small);
+
+  background-color: #ffffff;
+  color: var(--color-primary);
+
+  font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--text-h);
 }
+
+.week-schedule__lessons {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+
+  gap: 16px;
+  padding: 20px;
+}
+
+/* ==========================================
+   Дневное расписание
+   ========================================== */
+
+.day-schedule__lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  padding: 20px;
+}
+
+/* ==========================================
+   Карточки учебных занятий
+   ========================================== */
+
+.lesson-card {
+  --lesson-color: #428e92;
+  --lesson-background: #edf5f4;
+
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  min-width: 0;
+  padding: 20px;
+
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--lesson-color);
+  border-radius: var(--radius-medium);
+
+  background-color: var(--lesson-background);
+  color: var(--color-text);
+
+  overflow-wrap: anywhere;
+}
+
+.lesson-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lesson-card__time {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.lesson-card__type {
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 8px;
+
+  border-radius: var(--radius-small);
+  border: 1px solid var(--color-border);
+
+  background-color: #ffffff;
+  color: var(--color-text);
+
+  font-size: 0.8125rem;
+}
+
+.lesson-card__discipline {
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.lesson-card__details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  margin: 0;
+}
+
+.lesson-card__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lesson-card__detail dt {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.lesson-card__detail dd {
+  margin: 0;
+
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.lesson-card--compact {
+  padding: 16px;
+  gap: 12px;
+}
+
+.lesson-card--compact .lesson-card__discipline {
+  font-size: 1.0625rem;
+}
+
+/* Цветовое обозначение видов занятий */
+
+.lesson-card--lecture {
+  --lesson-color: #527ca5;
+  --lesson-background: #edf3f9;
+}
+
+.lesson-card--seminar {
+  --lesson-color: #8765a3;
+  --lesson-background: #f3eff8;
+}
+
+.lesson-card--practical {
+  --lesson-color: #428e92;
+  --lesson-background: #edf5f4;
+}
+
+.lesson-card--consultation {
+  --lesson-color: #a47b3b;
+  --lesson-background: #f8f3e8;
+}
+
+.lesson-card--exam {
+  --lesson-color: #ad5656;
+  --lesson-background: #faeeee;
+}
+
+.lesson-card--credit {
+  --lesson-color: #568263;
+  --lesson-background: #eef5ef;
+}
+
+/* ==========================================
+   Загрузка, ошибки и отсутствие занятий
+   ========================================== */
+
+.status-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+
+  padding: 48px 24px;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-card);
+
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.status-panel h2 {
+  font-size: 1.375rem;
+}
+
+.status-panel p {
+  max-width: 640px;
+  color: var(--color-muted);
+}
+
+.status-panel button {
+  margin-top: 8px;
+}
+
+.status-panel--loading {
+  border-top: 4px solid var(--color-accent);
+}
+
+.status-panel--error {
+  border-top: 4px solid var(--color-error);
+}
+
+.status-panel--error h2 {
+  color: var(--color-error);
+}
+
+.status-panel--empty {
+  border-top: 4px solid var(--color-accent-dark);
+}
+
+.schedule-empty {
+  padding: 24px 20px;
+
+  color: var(--color-muted);
+  text-align: center;
+}
+
+/* ==========================================
+   Подвал сайта
+   ========================================== */
+
+.site-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+
+  padding: 28px 24px;
+
+  background-color: var(--color-primary);
+  color: #ffffff;
+
+  text-align: center;
+}
+
+.site-footer p:first-child {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.125rem;
+}
+
+.site-footer p:last-child {
+  color: #c4dfdf;
+  font-size: 0.875rem;
+}
+
+/* ==========================================
+   Адаптивность: планшеты
+   ========================================== */
+
+@media (max-width: 900px) {
+  .schedule-filters__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .schedule-view__days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================
+   Адаптивность: мобильные устройства
+   ========================================== */
+
+@media (max-width: 600px) {
+  .main-content {
+    padding: 24px 14px 32px;
+    gap: 18px;
+  }
+
+  .site-header__organization {
+    padding: 22px 16px;
+  }
+
+  .site-header__subtitle {
+    padding: 12px 16px;
+  }
+
+  .week-navigation,
+  .schedule-filters {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .week-navigation__header {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 8px;
+  }
+
+  .week-navigation__arrow {
+    width: 44px;
+    height: 44px;
+  }
+
+  .week-navigation__controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .week-navigation__today {
+    width: 100%;
+  }
+
+  .schedule-filters__fields {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-filters__actions button {
+    width: 100%;
+  }
+
+  .schedule-view__toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .schedule-view__switch {
+    width: 100%;
+  }
+
+  .view-button {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .schedule-view__days {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .week-schedule__lessons {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+
+  .day-schedule__lessons {
+    padding: 12px;
+  }
+
+  .week-schedule__header,
+  .day-schedule__header {
+    padding: 14px 16px;
+  }
+
+  .week-schedule__count,
+  .day-schedule__count {
+    margin-left: 0;
+  }
+
+  .lesson-card {
+    padding: 14px;
+  }
+
+  .status-panel {
+    padding: 32px 16px;
+  }
+}
+
+/* ==========================================
+   Табличное представление расписания
+   ========================================== */
+
+.schedule-table-wrapper {
+  width: 100%;
+  min-width: 0;
+
+  overflow-x: auto;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-card);
+
+  scrollbar-color:
+    var(--color-accent)
+    var(--color-surface-secondary);
+
+  scrollbar-width: auto;
+}
+
+.schedule-table {
+  width: 100%;
+
+  border-collapse: separate;
+  border-spacing: 0;
+
+  table-layout: auto;
+  text-align: left;
+}
+
+.schedule-table caption {
+  padding: 16px 20px;
+
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.schedule-table th,
+.schedule-table td {
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.schedule-table tr > :last-child {
+  border-right: none;
+}
+
+.schedule-table tbody tr:last-child > * {
+  border-bottom: none;
+}
+
+/* Заголовки столбцов */
+
+.schedule-table thead th {
+  min-width: 210px;
+  padding: 16px 12px;
+
+  background-color: var(--color-primary);
+  color: #ffffff;
+
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.schedule-table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+
+  min-width: 96px;
+  width: 96px;
+}
+
+.schedule-table thead th > span {
+  display: block;
+}
+
+.schedule-table thead th > span:first-child::first-letter {
+  text-transform: uppercase;
+}
+
+.schedule-table thead .schedule-table__today {
+  background-color: var(--color-accent-dark);
+}
+
+.schedule-table__today .today-label {
+  width: fit-content;
+  margin: 8px auto 0;
+}
+
+/* Время проведения занятий */
+
+.schedule-table__time {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+
+  min-width: 96px;
+  width: 96px;
+  padding: 16px 10px;
+
+  background-color: #e5eeee;
+  color: var(--color-primary);
+
+  font-size: 0.9375rem;
+  font-weight: 600;
+
+  text-align: center;
+  vertical-align: top;
+}
+
+.schedule-table__time time,
+.schedule-table__time span {
+  display: block;
+}
+
+/* Ячейки расписания */
+
+.schedule-table__cell {
+  min-width: 210px;
+  padding: 10px;
+
+  background-color: var(--color-surface);
+
+  vertical-align: top;
+}
+
+.schedule-table__cell--today {
+  background-color: #f1f8f7;
+}
+
+.schedule-table__lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.schedule-table__empty {
+  display: block;
+  padding: 24px 0;
+
+  color: var(--color-muted);
+  text-align: center;
+}
+
+/* Компактные карточки внутри таблицы */
+
+.schedule-table .lesson-card {
+  padding: 12px;
+  gap: 10px;
+
+  border-left-width: 4px;
+}
+
+.schedule-table .lesson-card__header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.schedule-table .lesson-card__time {
+  font-size: 0.875rem;
+}
+
+.schedule-table .lesson-card__type {
+  font-size: 0.8125rem;
+}
+
+.schedule-table .lesson-card__discipline {
+  font-size: 1rem;
+}
+
+.schedule-table .lesson-card__details {
+  gap: 8px;
+}
+
+.schedule-table .lesson-card__detail dt {
+  font-size: 0.8125rem;
+}
+
+.schedule-table .lesson-card__detail dd {
+  font-size: 0.875rem;
+}
+
+/* Адаптивность табличного представления */
+
+@media (max-width: 600px) {
+  .schedule-table thead th,
+  .schedule-table__cell {
+    min-width: 190px;
+  }
+
+  .schedule-table thead th:first-child,
+  .schedule-table__time {
+    min-width: 76px;
+    width: 76px;
+
+    padding: 12px 6px;
+  }
+
+  .schedule-table caption {
+    padding: 14px 12px;
+    font-size: 1rem;
+  }
+
+  .schedule-view__switch {
+    flex-wrap: wrap;
+  }
+
+  .view-button {
+    flex: 1 1 80px;
+    padding: 10px 8px;
+  }
+}
+
+/* ==========================================
+   Размещение панели доступности в шапке
+   ========================================== */
+
+.site-header__content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.site-header__brand,
+.site-header__content > .accessibility {
+  display: contents;
+}
+
+.site-header__organization {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.site-header__subtitle {
+  display: flex;
+  align-items: center;
+
+  padding: 14px 24px;
+  padding-left: max(
+    24px,
+    calc((100vw - 1272px) / 2)
+  );
+}
+
+.accessibility__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  padding: 8px 24px;
+  padding-right: max(
+    24px,
+    calc((100vw - 1272px) / 2)
+  );
+
+  background-color: var(--color-primary);
+}
+
+.accessibility__toggle {
+  border: 1px solid #ffffff;
+  background-color: transparent;
+  color: #ffffff;
+
+  font-size: 0.875rem;
+}
+
+.accessibility__toggle:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.accessibility__toggle:focus-visible {
+  outline-color: #ffffff;
+}
+
+/* ==========================================
+   Панель настроек доступности
+   ========================================== */
+
+.accessibility-panel {
+  grid-column: 1 / -1;
+
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.accessibility-panel__content {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.accessibility-panel__fields {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 24px;
+}
+
+.accessibility-panel__group {
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+
+.accessibility-panel__group legend {
+  padding: 0 8px;
+
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.accessibility-panel__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.accessibility-option {
+  flex: 1 1 80px;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  padding: 14px 10px;
+
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-medium);
+
+  background-color: var(--color-surface);
+  color: var(--color-text);
+
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.accessibility-option:hover:not(:disabled) {
+  background-color: var(--color-accent-light);
+  color: var(--color-primary);
+}
+
+.accessibility-option--active,
+.accessibility-option--active:hover:not(:disabled) {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.accessibility-option__sample {
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.accessibility-option__sample--100 {
+  font-size: 1.25rem;
+}
+
+.accessibility-option__sample--125 {
+  font-size: 1.5625rem;
+}
+
+.accessibility-option__sample--150 {
+  font-size: 1.875rem;
+}
+
+.accessibility-option__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 3rem;
+  height: 3rem;
+
+  border: 1px solid #788f91;
+  border-radius: var(--radius-small);
+
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.accessibility-option__preview--normal {
+  background-color: #edf5f4;
+  color: #00363a;
+}
+
+.accessibility-option__preview--high {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+.accessibility-panel__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.accessibility-panel__reset {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.accessibility-panel__reset:hover {
+  background-color: var(--color-accent-light);
+  color: var(--color-primary);
+}
+
+.accessibility-panel__hint {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+/* ==========================================
+   Адаптивность панели доступности
+   ========================================== */
+
+@media (max-width: 900px) {
+  .accessibility-panel__fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .site-header__content {
+    grid-template-columns: 1fr;
+  }
+
+  .site-header__subtitle {
+    padding: 12px 16px;
+  }
+
+  .accessibility__toolbar {
+    padding: 8px 16px 12px;
+  }
+
+  .accessibility__toggle {
+    width: 100%;
+  }
+
+  .accessibility-panel__content {
+    padding: 16px;
+  }
+
+  .accessibility-panel__actions button {
+    width: 100%;
+  }
+}
+
+/* Перестроение элементов при увеличении текста */
+
+html[data-accessibility-font="125"]
+  .schedule-filters__fields,
+html[data-accessibility-font="150"]
+  .schedule-filters__fields {
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+}
+
+html[data-accessibility-font="125"]
+  .week-navigation__controls,
+html[data-accessibility-font="150"]
+  .week-navigation__controls {
+  flex-wrap: wrap;
+}
+
+html[data-accessibility-font="150"]
+  .site-header__content {
+  grid-template-columns: 1fr;
+}
+
+html[data-accessibility-font="150"]
+  .accessibility-panel__fields {
+  grid-template-columns: 1fr;
+}
+
+html[data-accessibility-font="150"]
+  .schedule-view__days {
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+
+html[data-accessibility-font="125"]
+  .schedule-view__switch,
+html[data-accessibility-font="150"]
+  .schedule-view__switch {
+  flex-wrap: wrap;
+}
+
+/* Улучшение переноса длинных названий дисциплин */
+
+.lesson-card__discipline {
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+

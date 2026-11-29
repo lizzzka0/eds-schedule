@@ -1,15 +1,47 @@
+import { apiGet } from './client';
+
 import type { Lesson } from '../types/lesson';
+import type { LessonFilters } from '../types/lesson-filters';
 
-const API_URL = 'http://localhost:3000';
+export async function fetchLessons(
+  filters: LessonFilters = {},
+  signal?: AbortSignal,
+): Promise<Lesson[]> {
+  const params = new URLSearchParams();
 
-export async function fetchLessons(): Promise<Lesson[]> {
-  const response = await fetch(`${API_URL}/api/lessons`);
-
-  if (!response.ok) {
-    throw new Error(
-      `Ошибка загрузки расписания: ${response.status}`,
+  if (filters.academicWeekId !== undefined) {
+    params.set(
+      'academicWeekId',
+      String(filters.academicWeekId),
     );
   }
 
-  return (await response.json()) as Lesson[];
+  if (filters.studyGroupId !== undefined) {
+    params.set(
+      'studyGroupId',
+      String(filters.studyGroupId),
+    );
+  }
+
+  if (filters.teacherId !== undefined) {
+    params.set(
+      'teacherId',
+      String(filters.teacherId),
+    );
+  }
+
+  if (filters.classroomId !== undefined) {
+    params.set(
+      'classroomId',
+      String(filters.classroomId),
+    );
+  }
+
+  const query = params.toString();
+
+  const endpoint = query
+    ? `/api/lessons?${query}`
+    : '/api/lessons';
+
+  return apiGet<Lesson[]>(endpoint, signal);
 }
