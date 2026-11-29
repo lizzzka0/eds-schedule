@@ -4,15 +4,18 @@ import { AppService } from './app.service';
 import { LessonsModule } from './lessons/lessons.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AcademicWeeksModule } from './academic-weeks/academic-weeks.module';
+import { CatalogsModule } from './catalogs/catalogs.module';
 
 @Module({
   imports: [
     LessonsModule,
     PrismaModule,
     AcademicWeeksModule,
+    CatalogsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
 export class AppModule {}
+
 
