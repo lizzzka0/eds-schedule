@@ -390,3 +390,124 @@ describe('App', () => {
       );
   });
 });
+
+/* ==========================================
+   Интеграция экспорта расписания
+   ========================================== */
+
+describe('App — экспорт расписания', () => {
+  it('FE-141: отображает экспорт для опубликованного расписания', async () => {
+    render(<App />);
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Экспорт в календарь (.ics)',
+      }),
+    ).toBeTruthy();
+
+    expect(
+      screen.getByRole('region', {
+        name: 'Экспорт расписания',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('FE-142: скрывает экспорт для неопубликованной недели', async () => {
+    vi.mocked(fetchAcademicWeeks)
+      .mockResolvedValue([unpublishedWeek]);
+
+    render(<App />);
+
+    await screen.findByRole('heading', {
+      name: 'Расписание пока не опубликовано',
+    });
+
+    expect(
+      screen.queryByRole('button', {
+        name: 'Экспорт в календарь (.ics)',
+      }),
+    ).toBeNull();
+  });
+
+  it('FE-143: скрывает экспорт при отсутствии занятий', async () => {
+    vi.mocked(fetchLessons)
+      .mockResolvedValue([]);
+
+    render(<App />);
+
+    await screen.findByRole('heading', {
+      name: 'Занятия не найдены',
+    });
+
+    expect(
+      screen.queryByRole('button', {
+        name: 'Экспорт в календарь (.ics)',
+      }),
+    ).toBeNull();
+  });
+
+  it('FE-144: скрывает экспорт во время загрузки расписания', async () => {
+    vi.mocked(fetchLessons)
+      .mockImplementation(
+        () => new Promise<Lesson[]>(
+          () => undefined,
+        ),
+      );
+
+    render(<App />);
+
+    await screen.findByRole('heading', {
+      name: 'Загрузка расписания',
+    });
+
+    expect(
+      screen.queryByRole('button', {
+        name: 'Экспорт в календарь (.ics)',
+      }),
+    ).toBeNull();
+  });
+
+  it('FE-145: восстанавливает возможность экспорта после сброса фильтров', async () => {
+    render(<App />);
+
+    await screen.findByRole('button', {
+      name: 'Экспорт в календарь (.ics)',
+    });
+
+    vi.mocked(fetchLessons)
+      .mockResolvedValueOnce([]);
+
+    fireEvent.change(
+      screen.getByRole('combobox', {
+        name: 'Аудитория',
+      }),
+      {
+        target: {
+          value: String(classroom.id),
+        },
+      },
+    );
+
+    await screen.findByRole('heading', {
+      name: 'Занятия не найдены',
+    });
+
+    expect(
+      screen.queryByRole('button', {
+        name: 'Экспорт в календарь (.ics)',
+      }),
+    ).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Сбросить фильтры',
+      }),
+    );
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Экспорт в календарь (.ics)',
+      }),
+    ).toBeTruthy();
+  });
+});

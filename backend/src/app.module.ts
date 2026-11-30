@@ -1,10 +1,16 @@
 import { Module } from '@nestjs/common';
+
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+
 import { LessonsModule } from './lessons/lessons.module';
 import { PrismaModule } from './prisma/prisma.module';
+
 import { AcademicWeeksModule } from './academic-weeks/academic-weeks.module';
+
 import { CatalogsModule } from './catalogs/catalogs.module';
+
+import { CalendarModule } from './calendar/calendar.module';
 
 @Module({
   imports: [
@@ -12,10 +18,9 @@ import { CatalogsModule } from './catalogs/catalogs.module';
     PrismaModule,
     AcademicWeeksModule,
     CatalogsModule,
+    CalendarModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
 export class AppModule {}
-
-

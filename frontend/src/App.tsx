@@ -2,10 +2,13 @@ import { useState } from 'react';
 
 import { useScheduleCatalogs } from './hooks/useScheduleCatalogs';
 import { useLessons } from './hooks/useLessons';
+import { useAccessibility } from './hooks/useAccessibility';
 
 import { WeekNavigation } from './components/WeekNavigation';
 import { ScheduleFilters } from './components/ScheduleFilters';
 import { ScheduleView } from './components/ScheduleView';
+import { AccessibilityPanel } from './components/AccessibilityPanel';
+import { CalendarExport } from './components/CalendarExport';
 
 import { selectInitialAcademicWeek } from './utils/date';
 
@@ -13,12 +16,9 @@ import type { LessonFilters } from './types/lesson-filters';
 
 import './App.css';
 
-
-import { useAccessibility } from './hooks/useAccessibility';
-import { AccessibilityPanel } from './components/AccessibilityPanel';
-
 function App() {
   const accessibility = useAccessibility();
+
   const [filters, setFilters] =
     useState<LessonFilters>({});
 
@@ -46,6 +46,22 @@ function App() {
     ),
   );
 
+  const canExport = Boolean(
+    selectedWeek?.hasPublishedSchedule &&
+    !catalogs.isLoading &&
+    !catalogs.error &&
+    !lessonsState.isLoading &&
+    !lessonsState.error &&
+    lessonsState.lessons.length > 0,
+  );
+
+  const exportKey = JSON.stringify([
+    activeFilters.academicWeekId,
+    activeFilters.studyGroupId,
+    activeFilters.teacherId,
+    activeFilters.classroomId,
+  ]);
+
   function handleWeekChange(weekId: number) {
     setFilters((previous) => ({
       ...previous,
@@ -68,7 +84,6 @@ function App() {
         Перейти к расписанию
       </a>
 
-      
       <header className="site-header">
         <div className="site-header__content">
           <div className="site-header__brand">
@@ -90,7 +105,6 @@ function App() {
           />
         </div>
       </header>
-
 
       <main
         id="main-content"
@@ -233,14 +247,14 @@ function App() {
               </div>
             ) : null}
 
-            <div
-              hidden={
-                !selectedWeek.hasPublishedSchedule ||
-                lessonsState.isLoading ||
-                Boolean(lessonsState.error) ||
-                lessonsState.lessons.length === 0
-              }
-            >
+            {canExport && (
+              <CalendarExport
+                key={exportKey}
+                filters={activeFilters}
+              />
+            )}
+
+            <div hidden={!canExport}>
               <ScheduleView
                 week={selectedWeek}
                 lessons={lessonsState.lessons}
