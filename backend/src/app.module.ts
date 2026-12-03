@@ -5,12 +5,10 @@ import { AppService } from './app.service';
 
 import { LessonsModule } from './lessons/lessons.module';
 import { PrismaModule } from './prisma/prisma.module';
-
 import { AcademicWeeksModule } from './academic-weeks/academic-weeks.module';
-
 import { CatalogsModule } from './catalogs/catalogs.module';
-
 import { CalendarModule } from './calendar/calendar.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -19,8 +17,15 @@ import { CalendarModule } from './calendar/calendar.module';
     AcademicWeeksModule,
     CatalogsModule,
     CalendarModule,
+    AuthModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+
+  controllers: [
+    AppController,
+  ],
+
+  providers: [
+    AppService,
+  ],
 })
 export class AppModule {}

@@ -34,7 +34,7 @@ describe('Catalogs — интеграционное тестирование', (
     `;
 
     expect(databases[0].database_name)
-      .toBe('eds_schedule');
+      .toBe('eds_schedule_test');
   });
 
   // Завершение работы приложения

@@ -1,6 +1,6 @@
 @startuml
 
-title EDS Schedule — ER-диаграмма базы данных v0.1
+title EDS Schedule — ER-диаграмма базы данных v0.2
 
 skinparam shadowing false
 skinparam monochrome true
@@ -122,6 +122,8 @@ entity schedules {
     * status : ENUM
     * created_at : TIMESTAMPTZ
     published_at : TIMESTAMPTZ
+    created_by : INTEGER <<FK>>
+    published_by : INTEGER <<FK>>
 }
 
 entity lessons {
@@ -152,6 +154,16 @@ entity users {
     * role : ENUM
     * is_active : BOOLEAN
     * created_at : TIMESTAMPTZ
+}
+
+entity sessions {
+    * id : INTEGER <<PK>>
+    --
+    * user_id : INTEGER <<FK>>
+    * token_hash : CHAR(64) <<UQ>>
+    * created_at : TIMESTAMPTZ(6)
+    * expires_at : TIMESTAMPTZ(6)
+    revoked_at : TIMESTAMPTZ(6)
 }
 
 ' ==========================================
@@ -187,13 +199,28 @@ teachers ||--o{ lessons
 disciplines ||--o{ lessons
 classrooms |o--o{ lessons
 
+' Управление доступом
+
+users ||--o{ sessions
+users |o--o{ schedules : создание
+users |o--o{ schedules : публикация
+
 legend bottom
     PK — первичный ключ
     FK — внешний ключ
     UQ — уникальный атрибут
     Заполненная точка — обязательный атрибут
+
+    Все внешние ключи: ON DELETE RESTRICT
+
     База данных: eds_schedule
     Схема: schedule
+    Прикладные таблицы: 14
+    Первичные ключи: 14
+    Внешние ключи: 16
+
+    Версия модели: 0.2
+    Дата актуализации: 04.12.2026
 endlegend
 
 @enduml

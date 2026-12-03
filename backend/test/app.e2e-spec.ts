@@ -31,7 +31,7 @@ describe('EDS Schedule — интеграционное тестирование
       SELECT current_database() AS database_name
     `;
 
-    expect(databases[0].database_name).toBe('eds_schedule');
+    expect(databases[0].database_name).toBe('eds_schedule_test');
   });
 
   // Завершение работы приложения после тестирования

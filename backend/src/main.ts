@@ -1,21 +1,37 @@
+import 'dotenv/config';
+
 import { NestFactory } from '@nestjs/core';
+
 import { AppModule } from './app.module';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+import {
+  getFrontendOrigin,
+} from './auth/frontend-origin';
 
-  // Настраиваем корректное завершение работы приложения
+async function bootstrap(): Promise<void> {
+  const frontendOrigin =
+    getFrontendOrigin();
+
+  const app = await NestFactory.create(
+    AppModule,
+  );
+
+  // Корректное завершение работы приложения
+
   app.enableShutdownHooks();
 
-  // Разрешаем запросы от frontend
+  // Настройка взаимодействия frontend и backend
+
   app.enableCors({
-    origin: 'http://localhost:5173',
+    origin: frontendOrigin,
+    credentials: true,
   });
 
-  // Запускаем сервер
-  await app.listen(process.env.PORT ?? 3000);
+  // Запуск серверного приложения
+
+  await app.listen(
+    process.env.PORT ?? 3000,
+  );
 }
 
 void bootstrap();
-
-
