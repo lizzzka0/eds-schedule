@@ -21,6 +21,17 @@ import type {
   AuthenticatedUser,
 } from '../types/auth';
 
+// Изолируем тестирование навигации
+// от клиентского API справочника.
+
+vi.mock('./AdminClassrooms', () => ({
+  AdminClassrooms: () => (
+    <section aria-label="Управление аудиториями">
+      <h2>Аудитории</h2>
+    </section>
+  ),
+}));
+
 const user: AuthenticatedUser = {
   id: 1,
   username: 'test-admin',
@@ -149,15 +160,35 @@ describe('AdminDashboard', () => {
         'true',
       );
 
-      expect(
-        screen.getByRole('heading', {
-          name: 'Раздел находится в разработке',
-        }),
-      ).toBeInTheDocument();
+      if (section === 'Справочники') {
+        expect(
+          screen.getByRole('region', {
+            name: 'Управление аудиториями',
+          }),
+        ).toBeInTheDocument();
+
+        expect(
+          screen.queryByRole('heading', {
+            name: 'Раздел находится в разработке',
+          }),
+        ).not.toBeInTheDocument();
+      } else {
+        expect(
+          screen.getByRole('heading', {
+            name: 'Раздел находится в разработке',
+          }),
+        ).toBeInTheDocument();
+
+        expect(
+          screen.queryByRole('region', {
+            name: 'Управление аудиториями',
+          }),
+        ).not.toBeInTheDocument();
+      }
     }
   });
 
-  it('FE-174: открывает раздел через карточку и возвращает на главную', () => {
+  it('FE-174: открывает справочник через карточку и возвращает на главную', () => {
     renderDashboard();
 
     fireEvent.click(
@@ -173,6 +204,12 @@ describe('AdminDashboard', () => {
       }),
     ).toBeInTheDocument();
 
+    expect(
+      screen.getByRole('heading', {
+        name: 'Аудитории',
+      }),
+    ).toBeInTheDocument();
+
     fireEvent.click(
       screen.getByRole('button', {
         name: 'Вернуться на главную',
@@ -184,6 +221,12 @@ describe('AdminDashboard', () => {
         name: 'Панель управления',
       }),
     ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('region', {
+        name: 'Управление аудиториями',
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it('FE-175: поддерживает выход и переход к публичному расписанию', () => {

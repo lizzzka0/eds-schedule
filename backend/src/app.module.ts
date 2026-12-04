@@ -10,6 +10,10 @@ import { CatalogsModule } from './catalogs/catalogs.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { AuthModule } from './auth/auth.module';
 
+import {
+  AdminClassroomsModule,
+} from './admin/classrooms/admin-classrooms.module';
+
 @Module({
   imports: [
     LessonsModule,
@@ -18,6 +22,7 @@ import { AuthModule } from './auth/auth.module';
     CatalogsModule,
     CalendarModule,
     AuthModule,
+    AdminClassroomsModule,
   ],
 
   controllers: [

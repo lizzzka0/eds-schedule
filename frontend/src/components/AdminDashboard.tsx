@@ -4,6 +4,10 @@ import type {
   AuthenticatedUser,
 } from '../types/auth';
 
+import {
+  AdminClassrooms,
+} from './AdminClassrooms';
+
 import './AdminDashboard.css';
 
 // ==========================================
@@ -57,11 +61,8 @@ const SECTIONS: readonly AdminSectionInfo[] = [
 
 interface AdminDashboardProps {
   readonly user: AuthenticatedUser;
-
   readonly isSigningOut: boolean;
-
   readonly error: string | null;
-
   readonly onSignOut: () => Promise<void>;
 }
 
@@ -259,27 +260,45 @@ export function AdminDashboard({
               </p>
             </div>
 
-            <section className="admin-placeholder">
-              <h2>
-                Раздел находится в разработке
-              </h2>
+            {activeSection === 'catalogs' ? (
+              <>
+                <AdminClassrooms />
 
-              <p>
-                Функциональность данного раздела
-                будет доступна после подключения
-                соответствующих серверных операций.
-              </p>
+                <div>
+                  <button
+                    type="button"
+                    disabled={isSigningOut}
+                    onClick={() =>
+                      setActiveSection('dashboard')
+                    }
+                  >
+                    Вернуться на главную
+                  </button>
+                </div>
+              </>
+            ) : (
+              <section className="admin-placeholder">
+                <h2>
+                  Раздел находится в разработке
+                </h2>
 
-              <button
-                type="button"
-                disabled={isSigningOut}
-                onClick={() =>
-                  setActiveSection('dashboard')
-                }
-              >
-                Вернуться на главную
-              </button>
-            </section>
+                <p>
+                  Функциональность данного раздела
+                  будет доступна после подключения
+                  соответствующих серверных операций.
+                </p>
+
+                <button
+                  type="button"
+                  disabled={isSigningOut}
+                  onClick={() =>
+                    setActiveSection('dashboard')
+                  }
+                >
+                  Вернуться на главную
+                </button>
+              </section>
+            )}
           </>
         )}
       </section>
