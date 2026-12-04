@@ -1,0 +1,433 @@
+/* ==========================================
+   Общая структура административной панели
+   ========================================== */
+
+.admin-content.admin-content--dashboard {
+  align-items: flex-start;
+  justify-content: center;
+
+  padding: 32px 24px 48px;
+}
+
+.admin-dashboard {
+  display: grid;
+  grid-template-columns:
+    minmax(240px, 280px)
+    minmax(0, 1fr);
+
+  align-items: start;
+  gap: 24px;
+
+  width: 100%;
+  max-width: 1440px;
+
+  margin: 0 auto;
+}
+
+/* ==========================================
+   Боковая панель
+   ========================================== */
+
+.admin-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  min-width: 0;
+  padding: 24px 18px;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+
+  background-color: var(--color-surface);
+  color: var(--color-text);
+
+  box-shadow: var(--shadow-card);
+
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   Сведения о пользователе
+   ========================================== */
+
+.admin-sidebar__user {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+
+  padding-bottom: 24px;
+
+  border-bottom: 1px solid var(--color-border);
+
+  text-align: center;
+}
+
+.admin-sidebar__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 64px;
+  height: 64px;
+
+  border-radius: 50%;
+
+  background-color: var(--color-accent-light);
+  color: var(--color-accent-dark);
+}
+
+.admin-sidebar__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-sidebar__identity h2 {
+  font-size: 1.125rem;
+}
+
+.admin-sidebar__identity p {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+/* ==========================================
+   Навигация
+   ========================================== */
+
+.admin-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-navigation__item {
+  width: 100%;
+  min-height: 48px;
+
+  padding: 12px 16px;
+
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+
+  background-color: var(--color-surface);
+  color: var(--color-text);
+
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.admin-navigation__item:hover:not(:disabled) {
+  background-color: var(--color-accent-light);
+  color: var(--color-primary);
+}
+
+.admin-navigation__item--active,
+.admin-navigation__item--active:hover:not(:disabled) {
+  background-color: var(--color-accent-light);
+  color: var(--color-primary);
+
+  border-color: var(--color-accent);
+  border-left: 4px solid var(--color-accent-dark);
+
+  font-weight: 600;
+}
+
+/* ==========================================
+   Дополнительные действия
+   ========================================== */
+
+.admin-sidebar__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  padding-top: 20px;
+
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-sidebar__back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 44px;
+  padding: 8px 4px;
+
+  color: var(--color-accent-dark);
+
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.admin-sidebar__logout:not(:disabled) {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+
+  border-color: var(--color-primary);
+}
+
+.admin-sidebar__logout:hover:not(:disabled) {
+  background-color: var(--color-accent-light);
+}
+
+/* ==========================================
+   Основная рабочая область
+   ========================================== */
+
+.admin-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  min-width: 0;
+}
+
+.admin-workspace__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-workspace__heading h1 {
+  font-size: 2rem;
+}
+
+.admin-workspace__heading p {
+  max-width: 800px;
+
+  color: var(--color-muted);
+
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   Приветственный блок
+   ========================================== */
+
+.admin-welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  padding: 24px;
+
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--color-accent);
+  border-radius: var(--radius-large);
+
+  background-color: var(--color-surface);
+
+  box-shadow: var(--shadow-card);
+}
+
+.admin-welcome h2 {
+  font-size: 1.375rem;
+}
+
+.admin-welcome p {
+  color: var(--color-muted);
+}
+
+/* ==========================================
+   Карточки разделов
+   ========================================== */
+
+.admin-section-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 20px;
+}
+
+.admin-section-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  min-width: 0;
+  padding: 24px;
+
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--color-accent);
+  border-radius: var(--radius-large);
+
+  background-color: var(--color-surface);
+
+  box-shadow: var(--shadow-card);
+
+  overflow-wrap: anywhere;
+}
+
+.admin-section-card h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.375rem;
+}
+
+.admin-section-card p {
+  flex: 1;
+
+  color: var(--color-muted);
+}
+
+.admin-section-card button {
+  align-self: flex-start;
+
+  min-height: 44px;
+  max-width: 100%;
+}
+
+/* ==========================================
+   Временное содержимое разделов
+   ========================================== */
+
+.admin-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+
+  padding: 32px;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+
+  background-color: var(--color-surface);
+
+  box-shadow: var(--shadow-card);
+}
+
+.admin-placeholder p {
+  max-width: 640px;
+
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   Адаптивность
+   ========================================== */
+
+@media (max-width: 1000px) {
+  .admin-dashboard {
+    grid-template-columns:
+      minmax(210px, 240px)
+      minmax(0, 1fr);
+
+    gap: 18px;
+  }
+
+  .admin-section-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .admin-content.admin-content--dashboard {
+    padding: 24px 14px 32px;
+  }
+
+  .admin-dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-sidebar {
+    padding: 20px 16px;
+  }
+
+  .admin-navigation {
+    display: grid;
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-navigation__item {
+    text-align: center;
+  }
+
+  .admin-sidebar__logout {
+    width: 100%;
+  }
+
+  .admin-workspace__heading h1 {
+    font-size: 1.75rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-navigation {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-section-card,
+  .admin-welcome,
+  .admin-placeholder {
+    padding: 20px 16px;
+  }
+
+  .admin-section-card button,
+  .admin-placeholder button {
+    width: 100%;
+  }
+}
+
+/* ==========================================
+   Увеличенный размер текста
+   ========================================== */
+
+html[data-accessibility-font="125"]
+  .admin-section-grid {
+  grid-template-columns: 1fr;
+}
+
+html[data-accessibility-font="150"]
+  .admin-dashboard {
+  grid-template-columns: 1fr;
+}
+
+html[data-accessibility-font="150"]
+  .admin-section-grid {
+  grid-template-columns: 1fr;
+}
+
+html[data-accessibility-font="150"]
+  .admin-navigation {
+  grid-template-columns: 1fr;
+}
+
+/* ==========================================
+   Высококонтрастный режим
+   ========================================== */
+
+html[data-accessibility-contrast="high"]
+  .admin-sidebar__avatar {
+  border: 1px solid #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-navigation__item {
+  border-color: #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-navigation__item--active,
+html[data-accessibility-contrast="high"]
+  .admin-navigation__item--active:hover:not(:disabled) {
+  background-color: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-sidebar__logout:hover:not(:disabled) {
+  background-color: #303030;
+  color: #ffffff;
+}

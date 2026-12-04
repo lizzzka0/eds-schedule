@@ -87,9 +87,18 @@ function App() {
       <header className="site-header">
         <div className="site-header__content">
           <div className="site-header__brand">
-            <p className="site-header__organization">
-              Екатеринбургская духовная семинария
-            </p>
+            <div className="site-header__organization site-header__organization--with-entry">
+              <p>
+                Екатеринбургская духовная семинария
+              </p>
+
+              <a
+                className="admin-entry"
+                href="/admin"
+              >
+                Вход для сотрудников
+              </a>
+            </div>
 
             <p className="site-header__subtitle">
               Электронное расписание
