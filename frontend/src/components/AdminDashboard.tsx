@@ -13,6 +13,10 @@ import {
 } from './AdminDisciplines';
 
 import {
+  AdminTeachers,
+} from './AdminTeachers';
+
+import {
   AppIcon,
 } from './AppIcon';
 
@@ -84,7 +88,8 @@ const SECTIONS: readonly AdminSectionInfo[] = [
 
 type AdminCatalog =
   | 'classrooms'
-  | 'disciplines';
+  | 'disciplines'
+  | 'teachers';
 
 interface AdminCatalogInfo {
   readonly id: AdminCatalog;
@@ -102,6 +107,11 @@ const CATALOGS: readonly AdminCatalogInfo[] = [
     id: 'disciplines',
     title: 'Дисциплины',
     icon: 'disciplines',
+  },
+  {
+    id: 'teachers',
+    title: 'Преподаватели',
+    icon: 'teachers',
   },
 ];
 
@@ -418,6 +428,12 @@ export function AdminDashboard({
 
             {activeCatalog === 'disciplines' && (
               <AdminDisciplines />
+            )}
+
+            {/* Справочник преподавателей */}
+
+            {activeCatalog === 'teachers' && (
+              <AdminTeachers />
             )}
 
             {/* Возвращение на главную */}

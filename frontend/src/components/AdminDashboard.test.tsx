@@ -41,6 +41,14 @@ vi.mock('./AdminDisciplines', () => ({
   ),
 }));
 
+vi.mock('./AdminTeachers', () => ({
+  AdminTeachers: () => (
+    <section aria-label="Управление преподавателями">
+      <h2>Преподаватели</h2>
+    </section>
+  ),
+}));
+
 // ==========================================
 // Тестовые данные
 // ==========================================
@@ -510,5 +518,277 @@ describe('AdminDashboard', () => {
       'aria-pressed',
       'true',
     );
+  });
+    // ========================================
+  // Навигация справочника преподавателей
+  // ========================================
+
+  it('FE-362: отображает все три административных справочника', () => {
+    renderDashboard();
+
+    openCatalogs();
+
+    const navigation =
+      getCatalogNavigation();
+
+    expect(
+      within(navigation)
+        .getAllByRole('button'),
+    ).toHaveLength(3);
+
+    for (const catalog of [
+      'Аудитории',
+      'Дисциплины',
+      'Преподаватели',
+    ]) {
+      expect(
+        within(navigation).getByRole(
+          'button',
+          { name: catalog },
+        ),
+      ).toBeInTheDocument();
+    }
+
+    expect(
+      within(navigation).getByRole(
+        'button',
+        { name: 'Аудитории' },
+      ),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    expect(
+      within(navigation).getByRole(
+        'button',
+        { name: 'Преподаватели' },
+      ),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('FE-363: открывает справочник преподавателей', () => {
+    renderDashboard();
+
+    openCatalogs();
+
+    const navigation =
+      getCatalogNavigation();
+
+    const teachersButton =
+      within(navigation).getByRole(
+        'button',
+        { name: 'Преподаватели' },
+      );
+
+    fireEvent.click(teachersButton);
+
+    expect(
+      screen.getByRole('region', {
+        name: 'Управление преподавателями',
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('region', {
+        name: 'Управление аудиториями',
+      }),
+    ).not.toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('region', {
+        name: 'Управление дисциплинами',
+      }),
+    ).not.toBeInTheDocument();
+
+    expect(teachersButton)
+      .toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+    expect(
+      within(navigation).getByRole(
+        'button',
+        { name: 'Аудитории' },
+      ),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('FE-364: переключается между всеми тремя справочниками', () => {
+    renderDashboard();
+
+    openCatalogs();
+
+    const navigation =
+      getCatalogNavigation();
+
+    const catalogs = [
+      {
+        title: 'Аудитории',
+        region: 'Управление аудиториями',
+      },
+      {
+        title: 'Дисциплины',
+        region: 'Управление дисциплинами',
+      },
+      {
+        title: 'Преподаватели',
+        region: 'Управление преподавателями',
+      },
+    ];
+
+    for (const selected of [
+      catalogs[1],
+      catalogs[2],
+      catalogs[0],
+    ]) {
+      fireEvent.click(
+        within(navigation).getByRole(
+          'button',
+          { name: selected.title },
+        ),
+      );
+
+      for (const catalog of catalogs) {
+        const button =
+          within(navigation).getByRole(
+            'button',
+            { name: catalog.title },
+          );
+
+        if (catalog.title === selected.title) {
+          expect(button)
+            .toHaveAttribute(
+              'aria-pressed',
+              'true',
+            );
+
+          expect(
+            screen.getByRole('region', {
+              name: catalog.region,
+            }),
+          ).toBeInTheDocument();
+        } else {
+          expect(button)
+            .toHaveAttribute(
+              'aria-pressed',
+              'false',
+            );
+
+          expect(
+            screen.queryByRole('region', {
+              name: catalog.region,
+            }),
+          ).not.toBeInTheDocument();
+        }
+      }
+    }
+  });
+
+  it('FE-365: сохраняет выбранный справочник преподавателей при возвращении в раздел', () => {
+    renderDashboard();
+
+    openCatalogs();
+
+    fireEvent.click(
+      within(
+        getCatalogNavigation(),
+      ).getByRole(
+        'button',
+        { name: 'Преподаватели' },
+      ),
+    );
+
+    fireEvent.click(
+      within(getNavigation()).getByRole(
+        'button',
+        { name: 'Главная' },
+      ),
+    );
+
+    expect(
+      screen.queryByRole('region', {
+        name: 'Управление преподавателями',
+      }),
+    ).not.toBeInTheDocument();
+
+    openCatalogs();
+
+    expect(
+      screen.getByRole('region', {
+        name: 'Управление преподавателями',
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      within(
+        getCatalogNavigation(),
+      ).getByRole(
+        'button',
+        { name: 'Преподаватели' },
+      ),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('FE-366: блокирует переключение справочников при завершении сеанса', () => {
+    const { rerender } = renderDashboard();
+
+    openCatalogs();
+
+    fireEvent.click(
+      within(
+        getCatalogNavigation(),
+      ).getByRole(
+        'button',
+        { name: 'Преподаватели' },
+      ),
+    );
+
+    rerender(
+      <AdminDashboard
+        user={user}
+        isSigningOut={true}
+        error={null}
+        onSignOut={onSignOut}
+      />,
+    );
+
+    const navigation =
+      getCatalogNavigation();
+
+    for (const button of within(
+      navigation,
+    ).getAllByRole('button')) {
+      expect(button).toBeDisabled();
+    }
+
+    fireEvent.click(
+      within(navigation).getByRole(
+        'button',
+        { name: 'Аудитории' },
+      ),
+    );
+
+    expect(
+      screen.getByRole('region', {
+        name: 'Управление преподавателями',
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('region', {
+        name: 'Управление аудиториями',
+      }),
+    ).not.toBeInTheDocument();
   });
 });
