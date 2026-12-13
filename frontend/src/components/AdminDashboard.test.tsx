@@ -21,8 +21,9 @@ import type {
   AuthenticatedUser,
 } from '../types/auth';
 
-// Изолируем тестирование навигации
-// от клиентского API справочника.
+// ==========================================
+// Имитация административных справочников
+// ==========================================
 
 vi.mock('./AdminClassrooms', () => ({
   AdminClassrooms: () => (
@@ -32,12 +33,28 @@ vi.mock('./AdminClassrooms', () => ({
   ),
 }));
 
+vi.mock('./AdminDisciplines', () => ({
+  AdminDisciplines: () => (
+    <section aria-label="Управление дисциплинами">
+      <h2>Дисциплины</h2>
+    </section>
+  ),
+}));
+
+// ==========================================
+// Тестовые данные
+// ==========================================
+
 const user: AuthenticatedUser = {
   id: 1,
   username: 'test-admin',
   fullName: 'Тестовый методист',
   role: 'ADMIN',
 };
+
+// ==========================================
+// Тестирование административной панели
+// ==========================================
 
 describe('AdminDashboard', () => {
   const onSignOut = vi.fn(
@@ -67,6 +84,25 @@ describe('AdminDashboard', () => {
       name: 'Разделы административной панели',
     });
   }
+
+  function getCatalogNavigation() {
+    return screen.getByRole('navigation', {
+      name: 'Административные справочники',
+    });
+  }
+
+  function openCatalogs() {
+    fireEvent.click(
+      within(getNavigation()).getByRole(
+        'button',
+        { name: 'Справочники' },
+      ),
+    );
+  }
+
+  // ========================================
+  // Основная административная панель
+  // ========================================
 
   it('FE-171: отображает сведения о методисте и главную страницу', () => {
     renderDashboard();
@@ -276,5 +312,203 @@ describe('AdminDashboard', () => {
 
     expect(onSignOut)
       .not.toHaveBeenCalled();
+  });
+
+  // ========================================
+  // Навигация между справочниками
+  // ========================================
+
+  it('FE-294: отображает навигацию справочников и открывает аудитории по умолчанию', () => {
+    renderDashboard();
+
+    openCatalogs();
+
+    const navigation =
+      getCatalogNavigation();
+
+    const classroomsButton =
+      within(navigation).getByRole(
+        'button',
+        { name: 'Аудитории' },
+      );
+
+    const disciplinesButton =
+      within(navigation).getByRole(
+        'button',
+        { name: 'Дисциплины' },
+      );
+
+    expect(classroomsButton)
+      .toBeInTheDocument();
+
+    expect(disciplinesButton)
+      .toBeInTheDocument();
+
+    expect(classroomsButton)
+      .toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+    expect(disciplinesButton)
+      .toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+
+    expect(
+      screen.getByRole('region', {
+        name: 'Управление аудиториями',
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('region', {
+        name: 'Управление дисциплинами',
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('FE-295: переключается со справочника аудиторий на дисциплины', () => {
+    renderDashboard();
+
+    openCatalogs();
+
+    const navigation =
+      getCatalogNavigation();
+
+    const disciplinesButton =
+      within(navigation).getByRole(
+        'button',
+        { name: 'Дисциплины' },
+      );
+
+    const classroomsButton =
+      within(navigation).getByRole(
+        'button',
+        { name: 'Аудитории' },
+      );
+
+    fireEvent.click(disciplinesButton);
+
+    expect(
+      screen.getByRole('region', {
+        name: 'Управление дисциплинами',
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('region', {
+        name: 'Управление аудиториями',
+      }),
+    ).not.toBeInTheDocument();
+
+    expect(disciplinesButton)
+      .toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+    expect(classroomsButton)
+      .toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+  });
+
+  it('FE-296: позволяет вернуться из дисциплин в справочник аудиторий', () => {
+    renderDashboard();
+
+    openCatalogs();
+
+    const navigation =
+      getCatalogNavigation();
+
+    const disciplinesButton =
+      within(navigation).getByRole(
+        'button',
+        { name: 'Дисциплины' },
+      );
+
+    const classroomsButton =
+      within(navigation).getByRole(
+        'button',
+        { name: 'Аудитории' },
+      );
+
+    fireEvent.click(disciplinesButton);
+    fireEvent.click(classroomsButton);
+
+    expect(
+      screen.getByRole('region', {
+        name: 'Управление аудиториями',
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('region', {
+        name: 'Управление дисциплинами',
+      }),
+    ).not.toBeInTheDocument();
+
+    expect(classroomsButton)
+      .toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+    expect(disciplinesButton)
+      .toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+  });
+
+  it('FE-297: сохраняет выбранный справочник при возвращении в раздел справочников', () => {
+    renderDashboard();
+
+    openCatalogs();
+
+    fireEvent.click(
+      within(
+        getCatalogNavigation(),
+      ).getByRole(
+        'button',
+        { name: 'Дисциплины' },
+      ),
+    );
+
+    fireEvent.click(
+      within(getNavigation()).getByRole(
+        'button',
+        { name: 'Главная' },
+      ),
+    );
+
+    expect(
+      screen.queryByRole('navigation', {
+        name: 'Административные справочники',
+      }),
+    ).not.toBeInTheDocument();
+
+    openCatalogs();
+
+    expect(
+      screen.getByRole('region', {
+        name: 'Управление дисциплинами',
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      within(
+        getCatalogNavigation(),
+      ).getByRole(
+        'button',
+        { name: 'Дисциплины' },
+      ),
+    ).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 });

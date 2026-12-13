@@ -14,6 +14,10 @@ import {
   AdminClassroomsModule,
 } from './admin/classrooms/admin-classrooms.module';
 
+import {
+  AdminDisciplinesModule,
+} from './admin/disciplines/admin-disciplines.module';
+
 @Module({
   imports: [
     LessonsModule,
@@ -23,6 +27,7 @@ import {
     CalendarModule,
     AuthModule,
     AdminClassroomsModule,
+    AdminDisciplinesModule,
   ],
 
   controllers: [

@@ -1,0 +1,573 @@
+/* ==========================================
+   Общие стили публичного расписания
+   ========================================== */
+
+.public-section-heading,
+.public-field-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.public-section-heading .app-icon,
+.public-field-label .app-icon {
+  color: var(--color-accent-dark);
+}
+
+/* ==========================================
+   Навигация по учебным неделям
+   ========================================== */
+
+.public-week-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 58px;
+  height: 58px;
+
+  margin: 0 auto 8px;
+
+  color: var(--color-primary);
+  background-color: var(--color-accent-light);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+
+.week-navigation .week-navigation__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.week-navigation .week-navigation__arrow:hover:not(:disabled) {
+  transform: translateY(-2px);
+
+  box-shadow: 0 3px 10px rgb(0 0 0 / 10%);
+}
+
+.week-navigation .week-navigation__arrow:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.week-navigation .week-navigation__today {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  min-height: 44px;
+}
+
+/* ==========================================
+   Статус публикации расписания
+   ========================================== */
+
+.week-navigation .week-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.week-status--published .app-icon {
+  color: inherit;
+}
+
+.week-status--unpublished .app-icon {
+  color: inherit;
+}
+
+/* ==========================================
+   Фильтры расписания
+   ========================================== */
+
+.schedule-filters .public-field-label {
+  min-height: 26px;
+}
+
+.schedule-filters .schedule-filters__reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  min-height: 44px;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.schedule-filters select,
+.week-navigation select {
+  min-height: 46px;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.schedule-filters select:hover,
+.week-navigation select:hover {
+  border-color: var(--color-accent-dark);
+}
+
+/* ==========================================
+   Переключение режимов просмотра
+   ========================================== */
+
+.schedule-view .view-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  min-height: 44px;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.schedule-view .view-button--active {
+  color: #ffffff;
+  background-color: var(--color-primary);
+}
+
+.schedule-view .view-button--active .app-icon {
+  color: inherit;
+}
+
+.schedule-view .schedule-view__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedule-view .schedule-view__count .app-icon {
+  color: var(--color-accent-dark);
+}
+
+/* ==========================================
+   Выбор дня недели
+   ========================================== */
+
+.schedule-view .day-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  min-height: 44px;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+/* ==========================================
+   Клавиатурная навигация
+   ========================================== */
+
+.week-navigation button:focus-visible,
+.week-navigation select:focus-visible,
+.schedule-filters button:focus-visible,
+.schedule-filters select:focus-visible,
+.schedule-view button:focus-visible {
+  outline: 3px solid var(--color-accent-dark);
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   Адаптивность
+   ========================================== */
+
+@media (max-width: 760px) {
+  .public-week-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .schedule-view .view-button {
+    gap: 6px;
+  }
+
+  .schedule-view .schedule-view__count {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .public-week-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .public-week-icon .app-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .schedule-view .view-button {
+    flex-wrap: wrap;
+  }
+
+  .week-navigation .week-navigation__today,
+  .schedule-filters .schedule-filters__reset {
+    width: 100%;
+  }
+}
+
+/* ==========================================
+   Увеличенный размер текста
+   ========================================== */
+
+html[data-accessibility-font="150"]
+  .schedule-view .view-button,
+html[data-accessibility-font="150"]
+  .week-navigation .week-navigation__today,
+html[data-accessibility-font="150"]
+  .schedule-filters .schedule-filters__reset {
+  white-space: normal;
+  flex-wrap: wrap;
+}
+
+/* ==========================================
+   Высококонтрастный режим
+   ========================================== */
+
+html[data-accessibility-contrast="high"]
+  .public-week-icon {
+  color: #ffffff;
+  background-color: #000000;
+
+  border: 2px solid #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .week-navigation .app-icon,
+html[data-accessibility-contrast="high"]
+  .schedule-filters .app-icon,
+html[data-accessibility-contrast="high"]
+  .schedule-view .app-icon {
+  color: inherit;
+}
+
+html[data-accessibility-contrast="high"]
+  .schedule-view .view-button--active,
+html[data-accessibility-contrast="high"]
+  .schedule-view .view-button--active:hover:not(:disabled) {
+  color: #000000;
+  background-color: #ffffff;
+  border-color: #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .week-navigation :focus-visible,
+html[data-accessibility-contrast="high"]
+  .schedule-filters :focus-visible,
+html[data-accessibility-contrast="high"]
+  .schedule-view :focus-visible {
+  outline: 3px solid #ffff00;
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   Ограничение анимации
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .week-navigation button,
+  .week-navigation select,
+  .schedule-filters button,
+  .schedule-filters select,
+  .schedule-view button {
+    transition: none;
+  }
+
+  .week-navigation .week-navigation__arrow:hover:not(:disabled),
+  .week-navigation .week-navigation__arrow:active:not(:disabled) {
+    transform: none;
+  }
+}
+/* ==========================================
+   Шапка сайта
+   ========================================== */
+
+.site-header .admin-entry,
+.site-header .site-header__subtitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.site-header .admin-entry {
+  display: inline-flex;
+  justify-content: center;
+
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.site-header .admin-entry:hover {
+  box-shadow: 0 3px 10px rgb(0 0 0 / 8%);
+}
+
+/* ==========================================
+   Заголовок страницы
+   ========================================== */
+
+.public-page-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  min-width: 0;
+}
+
+.public-page-title h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.public-page-title__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 58px;
+  height: 58px;
+
+  color: var(--color-primary);
+  background-color: var(--color-accent-light);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+
+/* ==========================================
+   Настройки доступности
+   ========================================== */
+
+.accessibility .accessibility__toggle,
+.accessibility .accessibility-panel__reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  min-height: 44px;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+/* ==========================================
+   Сообщения о состоянии расписания
+   ========================================== */
+
+.public-status-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 76px;
+  height: 76px;
+
+  margin: 0 auto 8px;
+
+  color: var(--color-primary);
+  background-color: var(--color-accent-light);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+}
+
+.status-panel--error .public-status-icon {
+  color: var(--color-error);
+  background-color: var(--color-surface);
+
+  border-color: var(--color-error);
+}
+
+.status-panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  min-height: 44px;
+  max-width: 100%;
+}
+
+/* ==========================================
+   Экспорт расписания
+   ========================================== */
+
+.calendar-export .calendar-export__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  min-height: 46px;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.calendar-export__button:hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+}
+
+.calendar-export .calendar-export__error,
+.calendar-export .calendar-export__success {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* ==========================================
+   Клавиатурная навигация
+   ========================================== */
+
+.admin-entry:focus-visible,
+.calendar-export__button:focus-visible,
+.status-panel button:focus-visible,
+.accessibility-panel__reset:focus-visible {
+  outline: 3px solid var(--color-accent-dark);
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   Адаптивность
+   ========================================== */
+
+@media (max-width: 760px) {
+  .public-page-title {
+    gap: 12px;
+  }
+
+  .public-page-title__icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .public-status-icon {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+@media (max-width: 420px) {
+  .public-page-title__icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .public-page-title__icon .app-icon {
+    width: 23px;
+    height: 23px;
+  }
+
+  .calendar-export__button,
+  .status-panel button,
+  .accessibility__toggle {
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+}
+
+/* ==========================================
+   Увеличенный размер текста
+   ========================================== */
+
+html[data-accessibility-font="150"]
+  .calendar-export__button,
+html[data-accessibility-font="150"]
+  .accessibility__toggle,
+html[data-accessibility-font="150"]
+  .accessibility-panel__reset,
+html[data-accessibility-font="150"]
+  .admin-entry {
+  white-space: normal;
+  flex-wrap: wrap;
+}
+
+/* ==========================================
+   Высококонтрастный режим
+   ========================================== */
+
+html[data-accessibility-contrast="high"]
+  .public-page-title__icon,
+html[data-accessibility-contrast="high"]
+  .public-status-icon {
+  color: #ffffff;
+  background-color: #000000;
+
+  border: 2px solid #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .status-panel--error .public-status-icon {
+  color: #ffff00;
+  border-color: #ffff00;
+}
+
+html[data-accessibility-contrast="high"]
+  .public-section-heading .app-icon {
+  color: inherit;
+}
+
+html[data-accessibility-contrast="high"]
+  .calendar-export__button:hover:not(:disabled),
+html[data-accessibility-contrast="high"]
+  .admin-entry:hover {
+  box-shadow: none;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-entry:focus-visible,
+html[data-accessibility-contrast="high"]
+  .calendar-export__button:focus-visible,
+html[data-accessibility-contrast="high"]
+  .accessibility__toggle:focus-visible,
+html[data-accessibility-contrast="high"]
+  .accessibility-panel__reset:focus-visible,
+html[data-accessibility-contrast="high"]
+  .status-panel button:focus-visible {
+  outline: 3px solid #ffff00;
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   Ограничение анимации
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header .admin-entry,
+  .accessibility__toggle,
+  .accessibility-panel__reset,
+  .calendar-export__button {
+    transition: none;
+  }
+}

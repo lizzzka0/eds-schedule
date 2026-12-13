@@ -25,7 +25,14 @@ import type {
   ClassroomStatusFilter,
 } from '../types/admin-classroom';
 
+import { AppIcon } from './AppIcon';
+
 import './AdminClassrooms.css';
+import './AdminCatalog.icons.css';
+
+// ==========================================
+// Состояние формы
+// ==========================================
 
 interface ClassroomFormState {
   id: number | null;
@@ -47,6 +54,10 @@ type Operation =
   | 'load'
   | 'save'
   | 'delete';
+
+// ==========================================
+// Обработка ошибок
+// ==========================================
 
 function getErrorMessage(
   error: unknown,
@@ -75,6 +86,10 @@ function getErrorMessage(
 
   return 'Не удалось выполнить операцию. Проверьте подключение к серверу.';
 }
+
+// ==========================================
+// Справочник аудиторий
+// ==========================================
 
 export function AdminClassrooms() {
   const [classrooms, setClassrooms] =
@@ -271,7 +286,7 @@ export function AdminClassrooms() {
   }
 
   // ==========================================
-  // Обработка ошибок
+  // Обработка ошибок операций
   // ==========================================
 
   function handleError(
@@ -479,9 +494,18 @@ export function AdminClassrooms() {
       className="classrooms-manager"
       aria-label="Управление аудиториями"
     >
+      {/* Заголовок и основные действия */}
+
       <div className="classrooms-manager__header">
         <div>
-          <h2>Аудитории</h2>
+          <h2 className="catalog-heading">
+            <AppIcon
+              name="classrooms"
+              size={25}
+            />
+
+            Аудитории
+          </h2>
 
           <p>
             Управление учебными помещениями
@@ -500,6 +524,11 @@ export function AdminClassrooms() {
             }
             onClick={reload}
           >
+            <AppIcon
+              name={isLoading ? 'loading' : 'refresh'}
+              size={18}
+            />
+
             Обновить
           </button>
 
@@ -512,7 +541,12 @@ export function AdminClassrooms() {
             }
             onClick={openCreateForm}
           >
-            + Добавить аудиторию
+            <AppIcon
+              name="add"
+              size={20}
+            />
+
+            Добавить аудиторию
           </button>
         </div>
       </div>
@@ -520,18 +554,42 @@ export function AdminClassrooms() {
       {/* Статистика */}
 
       <div className="classrooms-manager__statistics">
-        <div className="classrooms-manager__stat">
-          <span>Всего аудиторий</span>
+        <div className="classrooms-manager__stat catalog-stat--total">
+          <span>
+            <AppIcon
+              name="classrooms"
+              size={23}
+            />
+
+            Всего аудиторий
+          </span>
+
           <strong>{classrooms.length}</strong>
         </div>
 
-        <div className="classrooms-manager__stat">
-          <span>Активные</span>
+        <div className="classrooms-manager__stat catalog-stat--active">
+          <span>
+            <AppIcon
+              name="active"
+              size={23}
+            />
+
+            Активные
+          </span>
+
           <strong>{activeCount}</strong>
         </div>
 
-        <div className="classrooms-manager__stat">
-          <span>Неактивные</span>
+        <div className="classrooms-manager__stat catalog-stat--inactive">
+          <span>
+            <AppIcon
+              name="inactive"
+              size={23}
+            />
+
+            Неактивные
+          </span>
+
           <strong>{inactiveCount}</strong>
         </div>
       </div>
@@ -543,7 +601,12 @@ export function AdminClassrooms() {
           className="classrooms-manager__error"
           role="alert"
         >
-          {error}
+          <AppIcon
+            name="warning"
+            size={21}
+          />
+
+          <span>{error}</span>
         </div>
       )}
 
@@ -552,7 +615,12 @@ export function AdminClassrooms() {
           className="classrooms-manager__notice"
           role="status"
         >
-          {notice}
+          <AppIcon
+            name="active"
+            size={21}
+          />
+
+          <span>{notice}</span>
         </div>
       )}
 
@@ -564,6 +632,11 @@ export function AdminClassrooms() {
           </p>
 
           <a href="/admin">
+            <AppIcon
+              name="back"
+              size={18}
+            />
+
             Вернуться к авторизации
           </a>
         </div>
@@ -576,7 +649,12 @@ export function AdminClassrooms() {
           className="classrooms-manager__form"
           onSubmit={handleSubmit}
         >
-          <h3>
+          <h3 className="catalog-heading">
+            <AppIcon
+              name={form.id === null ? 'add' : 'edit'}
+              size={22}
+            />
+
             {form.id === null
               ? 'Добавление аудитории'
               : 'Редактирование аудитории'}
@@ -671,10 +749,17 @@ export function AdminClassrooms() {
             </label>
           </div>
 
-          <p className="classrooms-manager__hint">
-            * Обязательное поле.
-            Неактивные аудитории исключаются
-            из публичного справочника.
+          <p className="classrooms-manager__hint catalog-hint">
+            <AppIcon
+              name="info"
+              size={17}
+            />
+
+            <span>
+              * Обязательное поле.
+              Неактивные аудитории исключаются
+              из публичного справочника.
+            </span>
           </p>
 
           <div className="classrooms-manager__actions">
@@ -682,6 +767,11 @@ export function AdminClassrooms() {
               type="submit"
               disabled={actionsDisabled}
             >
+              <AppIcon
+                name={isSaving ? 'loading' : 'save'}
+                size={18}
+              />
+
               {isSaving
                 ? 'Сохранение...'
                 : 'Сохранить'}
@@ -693,6 +783,11 @@ export function AdminClassrooms() {
               disabled={isSaving}
               onClick={closeForm}
             >
+              <AppIcon
+                name="cancel"
+                size={18}
+              />
+
               Отмена
             </button>
           </div>
@@ -706,7 +801,14 @@ export function AdminClassrooms() {
           className="classrooms-manager__confirmation"
           aria-label="Подтверждение удаления"
         >
-          <h3>Удаление аудитории</h3>
+          <h3 className="catalog-heading">
+            <AppIcon
+              name="warning"
+              size={23}
+            />
+
+            Удаление аудитории
+          </h3>
 
           <p>
             Вы действительно хотите удалить
@@ -728,6 +830,11 @@ export function AdminClassrooms() {
                 void confirmDelete()
               }
             >
+              <AppIcon
+                name={isSaving ? 'loading' : 'delete'}
+                size={18}
+              />
+
               {isSaving
                 ? 'Удаление...'
                 : 'Подтвердить удаление'}
@@ -742,6 +849,11 @@ export function AdminClassrooms() {
                 setError(null);
               }}
             >
+              <AppIcon
+                name="cancel"
+                size={18}
+              />
+
               Отмена
             </button>
           </div>
@@ -752,7 +864,14 @@ export function AdminClassrooms() {
 
       <div className="classrooms-manager__filters">
         <label>
-          Поиск аудитории
+          <span className="catalog-field-label">
+            <AppIcon
+              name="search"
+              size={18}
+            />
+
+            Поиск аудитории
+          </span>
 
           <input
             type="search"
@@ -765,7 +884,14 @@ export function AdminClassrooms() {
         </label>
 
         <label>
-          Статус
+          <span className="catalog-field-label">
+            <AppIcon
+              name="filter"
+              size={18}
+            />
+
+            Статус
+          </span>
 
           <select
             value={statusFilter}
@@ -794,7 +920,15 @@ export function AdminClassrooms() {
       {/* Таблица аудиторий */}
 
       {isLoading ? (
-        <p role="status">
+        <p
+          className="catalog-loading"
+          role="status"
+        >
+          <AppIcon
+            name="loading"
+            size={22}
+          />
+
           Загрузка аудиторий...
         </p>
       ) : (
@@ -805,6 +939,11 @@ export function AdminClassrooms() {
 
           {filteredClassrooms.length === 0 ? (
             <div className="classrooms-manager__empty">
+              <AppIcon
+                name="search"
+                size={32}
+              />
+
               Аудитории не найдены.
             </div>
           ) : (
@@ -818,13 +957,17 @@ export function AdminClassrooms() {
                 <thead>
                   <tr>
                     <th scope="col">Номер</th>
+
                     <th scope="col">
                       Наименование
                     </th>
+
                     <th scope="col">
                       Вместимость
                     </th>
+
                     <th scope="col">Статус</th>
+
                     <th scope="col">
                       Действия
                     </th>
@@ -855,6 +998,15 @@ export function AdminClassrooms() {
                                 : 'classrooms-manager__status classrooms-manager__status--inactive'
                             }
                           >
+                            <AppIcon
+                              name={
+                                classroom.isActive
+                                  ? 'active'
+                                  : 'inactive'
+                              }
+                              size={15}
+                            />
+
                             {classroom.isActive
                               ? 'Активна'
                               : 'Неактивна'}
@@ -878,6 +1030,11 @@ export function AdminClassrooms() {
                                 openEditForm(classroom)
                               }
                             >
+                              <AppIcon
+                                name="edit"
+                                size={17}
+                              />
+
                               Изменить
                             </button>
 
@@ -896,6 +1053,11 @@ export function AdminClassrooms() {
                                 requestDelete(classroom)
                               }
                             >
+                              <AppIcon
+                                name="delete"
+                                size={17}
+                              />
+
                               Удалить
                             </button>
                           </div>

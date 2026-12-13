@@ -1,7 +1,12 @@
 import { useState } from 'react';
 
-import type { AcademicWeek } from '../types/academic-week';
-import type { Lesson } from '../types/lesson';
+import type {
+  AcademicWeek,
+} from '../types/academic-week';
+
+import type {
+  Lesson,
+} from '../types/lesson';
 
 import {
   getWeekDates,
@@ -13,7 +18,14 @@ import { DaySchedule } from './DaySchedule';
 import { WeekSchedule } from './WeekSchedule';
 import { WeekScheduleTable } from './WeekScheduleTable';
 
-type ViewMode = 'week' | 'table' | 'day';
+import { AppIcon } from './AppIcon';
+
+import './PublicSchedule.icons.css';
+
+type ViewMode =
+  | 'week'
+  | 'table'
+  | 'day';
 
 interface ScheduleViewProps {
   readonly week: AcademicWeek;
@@ -48,6 +60,8 @@ export function ScheduleView({
       className="schedule-view"
       aria-label="Просмотр расписания"
     >
+      {/* Панель управления режимами просмотра */}
+
       <div className="schedule-view__toolbar">
         <div
           className="schedule-view__switch"
@@ -64,6 +78,11 @@ export function ScheduleView({
             aria-pressed={viewMode === 'week'}
             onClick={() => setViewMode('week')}
           >
+            <AppIcon
+              name="schedule"
+              size={20}
+            />
+
             Неделя
           </button>
 
@@ -77,6 +96,11 @@ export function ScheduleView({
             aria-pressed={viewMode === 'table'}
             onClick={() => setViewMode('table')}
           >
+            <AppIcon
+              name="table"
+              size={20}
+            />
+
             Таблица
           </button>
 
@@ -90,6 +114,11 @@ export function ScheduleView({
             aria-pressed={viewMode === 'day'}
             onClick={() => setViewMode('day')}
           >
+            <AppIcon
+              name="list"
+              size={20}
+            />
+
             День
           </button>
         </div>
@@ -98,9 +127,16 @@ export function ScheduleView({
           className="schedule-view__count"
           role="status"
         >
+          <AppIcon
+            name="disciplines"
+            size={19}
+          />
+
           Занятий за неделю: {lessons.length}
         </span>
       </div>
+
+      {/* Выбор дня недели */}
 
       {viewMode === 'day' && (
         <div
@@ -129,12 +165,21 @@ export function ScheduleView({
                   setSelectedDate(date)
                 }
               >
+                {isToday && (
+                  <AppIcon
+                    name="schedule"
+                    size={17}
+                  />
+                )}
+
                 {formatDay(date)}
               </button>
             );
           })}
         </div>
       )}
+
+      {/* Отображение расписания */}
 
       {viewMode === 'week' ? (
         <WeekSchedule

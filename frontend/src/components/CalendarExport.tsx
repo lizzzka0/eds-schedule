@@ -10,9 +10,17 @@ import type {
   LessonFilters,
 } from '../types/lesson-filters';
 
+import { AppIcon } from './AppIcon';
+
+import './PublicSchedule.icons.css';
+
 interface CalendarExportProps {
   readonly filters: LessonFilters;
 }
+
+// ==========================================
+// Сохранение календарного файла
+// ==========================================
 
 function saveCalendarFile(
   blob: Blob,
@@ -36,6 +44,10 @@ function saveCalendarFile(
     }, 1000);
   }
 }
+
+// ==========================================
+// Экспорт расписания
+// ==========================================
 
 export function CalendarExport({
   filters,
@@ -118,7 +130,14 @@ export function CalendarExport({
       aria-busy={isExporting}
     >
       <div className="calendar-export__content">
-        <h2>Экспорт расписания</h2>
+        <h2 className="public-section-heading">
+          <AppIcon
+            name="schedule"
+            size={25}
+          />
+
+          Экспорт расписания
+        </h2>
 
         <p>
           Скачайте расписание выбранной недели
@@ -136,6 +155,15 @@ export function CalendarExport({
         }
         onClick={() => void handleExport()}
       >
+        <AppIcon
+          name={
+            isExporting
+              ? 'loading'
+              : 'download'
+          }
+          size={20}
+        />
+
         {isExporting
           ? 'Формирование файла...'
           : 'Экспорт в календарь (.ics)'}
@@ -146,7 +174,12 @@ export function CalendarExport({
           className="calendar-export__error"
           role="alert"
         >
-          {error}
+          <AppIcon
+            name="warning"
+            size={20}
+          />
+
+          <span>{error}</span>
         </p>
       )}
 
@@ -155,7 +188,12 @@ export function CalendarExport({
           className="calendar-export__success"
           role="status"
         >
-          {message}
+          <AppIcon
+            name="active"
+            size={20}
+          />
+
+          <span>{message}</span>
         </p>
       )}
     </section>

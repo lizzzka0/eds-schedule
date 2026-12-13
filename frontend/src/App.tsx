@@ -9,12 +9,15 @@ import { ScheduleFilters } from './components/ScheduleFilters';
 import { ScheduleView } from './components/ScheduleView';
 import { AccessibilityPanel } from './components/AccessibilityPanel';
 import { CalendarExport } from './components/CalendarExport';
+import { AppIcon } from './components/AppIcon';
 
 import { selectInitialAcademicWeek } from './utils/date';
 
 import type { LessonFilters } from './types/lesson-filters';
 
 import './App.css';
+import './components/PublicSchedule.icons.css';
+import { SeminaryBrand } from './components/SeminaryBrand';
 
 function App() {
   const accessibility = useAccessibility();
@@ -77,6 +80,9 @@ function App() {
 
   return (
     <div className="app">
+
+      {/* Переход к основному содержимому */}
+
       <a
         className="skip-link"
         href="#main-content"
@@ -84,23 +90,33 @@ function App() {
         Перейти к расписанию
       </a>
 
+      {/* Шапка сайта */}
+
       <header className="site-header">
         <div className="site-header__content">
           <div className="site-header__brand">
             <div className="site-header__organization site-header__organization--with-entry">
-              <p>
-                Екатеринбургская духовная семинария
-              </p>
+              <SeminaryBrand />
 
               <a
                 className="admin-entry"
                 href="/admin"
               >
+                <AppIcon
+                  name="user"
+                  size={20}
+                />
+
                 Вход для сотрудников
               </a>
             </div>
 
             <p className="site-header__subtitle">
+              <AppIcon
+                name="schedule"
+                size={21}
+              />
+
               Электронное расписание
             </p>
           </div>
@@ -115,13 +131,25 @@ function App() {
         </div>
       </header>
 
+      {/* Основное содержимое */}
+
       <main
         id="main-content"
         className="main-content"
         tabIndex={-1}
       >
         <div className="page-heading">
-          <h1>Расписание занятий</h1>
+          <div className="public-page-title">
+            <div className="public-page-title__icon">
+              <AppIcon
+                name="schedule"
+                size={30}
+                strokeWidth={1.7}
+              />
+            </div>
+
+            <h1>Расписание занятий</h1>
+          </div>
 
           <p>
             Просмотр учебного расписания по группам,
@@ -134,6 +162,13 @@ function App() {
             className="status-panel status-panel--loading"
             role="status"
           >
+            <div className="public-status-icon">
+              <AppIcon
+                name="loading"
+                size={36}
+              />
+            </div>
+
             <h2>Загрузка данных</h2>
 
             <p>
@@ -145,6 +180,13 @@ function App() {
             className="status-panel status-panel--error"
             role="alert"
           >
+            <div className="public-status-icon">
+              <AppIcon
+                name="warning"
+                size={36}
+              />
+            </div>
+
             <h2>Не удалось загрузить данные</h2>
 
             <p>{catalogs.error}</p>
@@ -153,6 +195,8 @@ function App() {
               type="button"
               onClick={catalogs.reload}
             >
+              <AppIcon name="refresh" size={19} />
+
               Повторить загрузку
             </button>
           </div>
@@ -161,6 +205,13 @@ function App() {
             className="status-panel"
             role="status"
           >
+            <div className="public-status-icon">
+              <AppIcon
+                name="academicPeriods"
+                size={36}
+              />
+            </div>
+
             <h2>Учебные недели отсутствуют</h2>
 
             <p>
@@ -172,16 +223,22 @@ function App() {
               type="button"
               onClick={catalogs.reload}
             >
+              <AppIcon name="refresh" size={19} />
+
               Обновить данные
             </button>
           </div>
         ) : (
           <>
+            {/* Навигация по неделям */}
+
             <WeekNavigation
               weeks={catalogs.academicWeeks}
               selectedWeekId={selectedWeek.id}
               onWeekChange={handleWeekChange}
             />
+
+            {/* Фильтры расписания */}
 
             <ScheduleFilters
               studyGroups={catalogs.studyGroups}
@@ -191,11 +248,20 @@ function App() {
               onFiltersChange={handleFiltersChange}
             />
 
+            {/* Состояние расписания */}
+
             {!selectedWeek.hasPublishedSchedule ? (
               <div
                 className="status-panel status-panel--empty"
                 role="status"
               >
+                <div className="public-status-icon">
+                  <AppIcon
+                    name="time"
+                    size={36}
+                  />
+                </div>
+
                 <h2>Расписание пока не опубликовано</h2>
 
                 <p>
@@ -212,6 +278,8 @@ function App() {
                   type="button"
                   onClick={catalogs.reload}
                 >
+                  <AppIcon name="refresh" size={19} />
+
                   Обновить данные
                 </button>
               </div>
@@ -220,6 +288,13 @@ function App() {
                 className="status-panel status-panel--loading"
                 role="status"
               >
+                <div className="public-status-icon">
+                  <AppIcon
+                    name="loading"
+                    size={36}
+                  />
+                </div>
+
                 <h2>Загрузка расписания</h2>
 
                 <p>
@@ -231,6 +306,13 @@ function App() {
                 className="status-panel status-panel--error"
                 role="alert"
               >
+                <div className="public-status-icon">
+                  <AppIcon
+                    name="warning"
+                    size={36}
+                  />
+                </div>
+
                 <h2>Не удалось загрузить расписание</h2>
 
                 <p>{lessonsState.error}</p>
@@ -239,6 +321,8 @@ function App() {
                   type="button"
                   onClick={lessonsState.reload}
                 >
+                  <AppIcon name="refresh" size={19} />
+
                   Повторить загрузку
                 </button>
               </div>
@@ -247,6 +331,13 @@ function App() {
                 className="status-panel status-panel--empty"
                 role="status"
               >
+                <div className="public-status-icon">
+                  <AppIcon
+                    name="search"
+                    size={36}
+                  />
+                </div>
+
                 <h2>Занятия не найдены</h2>
 
                 <p>
@@ -256,12 +347,16 @@ function App() {
               </div>
             ) : null}
 
+            {/* Экспорт в календарь */}
+
             {canExport && (
               <CalendarExport
                 key={exportKey}
                 filters={activeFilters}
               />
             )}
+
+            {/* Представление расписания */}
 
             <div hidden={!canExport}>
               <ScheduleView
@@ -272,6 +367,8 @@ function App() {
           </>
         )}
       </main>
+
+      {/* Подвал сайта */}
 
       <footer className="site-footer">
         <p>

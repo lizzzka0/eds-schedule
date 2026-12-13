@@ -1,0 +1,376 @@
+/* ==========================================
+   Общие стили иконок справочников
+   ========================================== */
+
+.catalog-heading,
+.catalog-field-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.catalog-heading .app-icon,
+.catalog-field-label .app-icon {
+  color: var(--color-accent-dark);
+}
+
+/* ==========================================
+   Кнопки
+   ========================================== */
+
+.classrooms-manager button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 44px;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.classrooms-manager button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 9px rgb(0 0 0 / 8%);
+}
+
+.classrooms-manager button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.classrooms-manager button:disabled {
+  transform: none;
+  box-shadow: none;
+}
+
+.classrooms-manager__row-actions button {
+  padding: 9px 13px;
+}
+
+/* ==========================================
+   Карточки статистики
+   ========================================== */
+
+.classrooms-manager__stat {
+  position: relative;
+
+  min-width: 0;
+  min-height: 112px;
+  padding: 20px;
+
+  border-top: 3px solid var(--color-accent);
+
+  transition:
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.classrooms-manager__stat:hover {
+  box-shadow: 0 5px 15px rgb(0 0 0 / 8%);
+}
+
+.classrooms-manager__stat > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.classrooms-manager__stat > span .app-icon {
+  color: var(--color-accent-dark);
+}
+
+.classrooms-manager__stat strong {
+  font-size: 2rem;
+}
+
+.catalog-stat--total {
+  border-top-color: var(--color-primary);
+}
+
+.catalog-stat--active {
+  border-top-color: var(--color-success);
+}
+
+.catalog-stat--active > span .app-icon,
+.catalog-stat--active strong {
+  color: var(--color-success);
+}
+
+.catalog-stat--inactive {
+  border-top-color: var(--color-muted);
+}
+
+.catalog-stat--inactive > span .app-icon,
+.catalog-stat--inactive strong {
+  color: var(--color-muted);
+}
+
+/* ==========================================
+   Статусы записей
+   ========================================== */
+
+.classrooms-manager__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 6px 10px;
+
+  white-space: nowrap;
+}
+
+.classrooms-manager__status--active {
+  color: var(--color-success);
+}
+
+.classrooms-manager__status--inactive {
+  color: var(--color-muted);
+}
+
+/* ==========================================
+   Поиск и фильтрация
+   ========================================== */
+
+.catalog-field-label {
+  min-height: 24px;
+
+  font-weight: 500;
+}
+
+.classrooms-manager input,
+.classrooms-manager select {
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.classrooms-manager select {
+  width: 100%;
+  min-height: 46px;
+  min-width: 0;
+
+  padding: 10px 12px;
+
+  color: var(--color-text);
+  background-color: var(--color-surface);
+
+  border: 1px solid var(--color-accent-dark);
+  border-radius: var(--radius-small);
+}
+
+.classrooms-manager input:hover:not(:disabled),
+.classrooms-manager select:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.classrooms-manager input:focus,
+.classrooms-manager select:focus {
+  border-color: var(--color-primary);
+}
+
+/* ==========================================
+   Сообщения
+   ========================================== */
+
+.classrooms-manager__error,
+.classrooms-manager__notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.classrooms-manager__error .app-icon {
+  color: var(--color-error);
+}
+
+.classrooms-manager__notice .app-icon {
+  color: var(--color-success);
+}
+
+.classrooms-manager__session a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  align-self: flex-start;
+}
+
+.catalog-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.catalog-hint .app-icon {
+  color: var(--color-accent-dark);
+}
+
+/* ==========================================
+   Загрузка
+   ========================================== */
+
+.catalog-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  padding: 28px;
+
+  color: var(--color-muted);
+}
+
+.catalog-loading .app-icon {
+  color: var(--color-primary);
+}
+
+/* ==========================================
+   Пустой справочник
+   ========================================== */
+
+.classrooms-manager__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+
+  min-height: 140px;
+
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.classrooms-manager__empty .app-icon {
+  color: var(--color-accent-dark);
+}
+
+/* ==========================================
+   Подтверждение удаления
+   ========================================== */
+
+.classrooms-manager__confirmation
+  .catalog-heading,
+.classrooms-manager__confirmation
+  .catalog-heading .app-icon {
+  color: var(--color-error);
+}
+
+/* ==========================================
+   Клавиатурная навигация
+   ========================================== */
+
+.classrooms-manager button:focus-visible,
+.classrooms-manager input:focus-visible,
+.classrooms-manager select:focus-visible,
+.classrooms-manager a:focus-visible,
+.classrooms-manager__table-wrapper:focus-visible {
+  outline: 3px solid var(--color-accent-dark);
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   Адаптивность
+   ========================================== */
+
+@media (max-width: 760px) {
+  .classrooms-manager__stat {
+    min-height: 95px;
+    padding: 16px;
+  }
+
+  .classrooms-manager__stat strong {
+    font-size: 1.75rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .classrooms-manager__actions button {
+    width: 100%;
+  }
+
+  .classrooms-manager button:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ==========================================
+   Увеличенный размер текста
+   ========================================== */
+
+html[data-accessibility-font="150"]
+  .classrooms-manager__status {
+  white-space: normal;
+}
+
+html[data-accessibility-font="150"]
+  .classrooms-manager button {
+  white-space: normal;
+}
+
+/* ==========================================
+   Высококонтрастный режим
+   ========================================== */
+
+html[data-accessibility-contrast="high"]
+  .classrooms-manager .app-icon {
+  color: inherit;
+}
+
+html[data-accessibility-contrast="high"]
+  .classrooms-manager__stat {
+  border: 2px solid #ffffff;
+  box-shadow: none;
+}
+
+html[data-accessibility-contrast="high"]
+  .classrooms-manager__stat strong {
+  color: #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .classrooms-manager__status {
+  color: #ffffff;
+  background-color: #000000;
+  border-color: #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .classrooms-manager select {
+  color: #ffffff;
+  background-color: #000000;
+  border-color: #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .classrooms-manager :focus-visible {
+  outline: 3px solid #ffff00;
+  outline-offset: 3px;
+}
+
+html[data-accessibility-contrast="high"]
+  .classrooms-manager button:hover:not(:disabled) {
+  box-shadow: none;
+}
+
+/* ==========================================
+   Ограничение анимации
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .classrooms-manager button,
+  .classrooms-manager input,
+  .classrooms-manager select,
+  .classrooms-manager__stat {
+    transition: none;
+  }
+
+  .classrooms-manager button:hover:not(:disabled) {
+    transform: none;
+  }
+}

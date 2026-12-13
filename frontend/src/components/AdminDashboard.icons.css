@@ -1,0 +1,436 @@
+/* ==========================================
+   Иконки административной панели
+   ========================================== */
+
+.admin-navigation__item,
+.admin-catalog-navigation__item,
+.admin-sidebar__logout,
+.admin-sidebar__back,
+.admin-section-card button,
+.admin-return-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ==========================================
+   Сведения о пользователе
+   ========================================== */
+
+.admin-sidebar__avatar {
+  width: 76px;
+  height: 76px;
+
+  border: 1px solid var(--color-accent);
+}
+
+.admin-sidebar__identity .admin-sidebar__role {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  color: var(--color-accent-dark);
+}
+
+/* ==========================================
+   Боковая навигация
+   ========================================== */
+
+.admin-navigation__item {
+  position: relative;
+
+  justify-content: flex-start;
+
+  min-height: 50px;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.admin-navigation__item .app-icon {
+  color: var(--color-accent-dark);
+}
+
+.admin-navigation__item:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.admin-navigation__item--active,
+.admin-navigation__item--active:hover:not(:disabled) {
+  background-color: var(--color-primary);
+  color: #ffffff;
+
+  border-color: var(--color-primary);
+
+  box-shadow: 0 3px 8px rgb(0 0 0 / 10%);
+}
+
+.admin-navigation__item--active .app-icon {
+  color: inherit;
+}
+
+/* ==========================================
+   Кнопки боковой панели
+   ========================================== */
+
+.admin-sidebar__back,
+.admin-sidebar__logout {
+  justify-content: center;
+
+  min-height: 46px;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.admin-sidebar__actions .auth-form__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* ==========================================
+   Заголовок рабочей области
+   ========================================== */
+
+.admin-workspace__title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  min-width: 0;
+}
+
+.admin-workspace__title h1 {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+.admin-workspace__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 54px;
+  height: 54px;
+
+  flex-shrink: 0;
+
+  color: var(--color-primary);
+
+  background-color: var(--color-accent-light);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+
+/* ==========================================
+   Приветственный блок
+   ========================================== */
+
+.admin-welcome__heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-welcome__heading .app-icon {
+  color: var(--color-accent-dark);
+}
+
+/* ==========================================
+   Карточки разделов
+   ========================================== */
+
+.admin-section-card {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.admin-section-card:hover {
+  transform: translateY(-3px);
+
+  border-color: var(--color-accent);
+
+  box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+}
+
+.admin-section-card:focus-within {
+  border-color: var(--color-accent-dark);
+}
+
+.admin-section-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 62px;
+  height: 62px;
+
+  color: var(--color-primary);
+
+  background-color: var(--color-accent-light);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+
+.admin-section-card button {
+  justify-content: center;
+
+  min-height: 44px;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.admin-section-card button .app-icon {
+  transition: transform 0.2s ease;
+}
+
+.admin-section-card button:hover:not(:disabled) .app-icon {
+  transform: translateX(3px);
+}
+
+/* ==========================================
+   Навигация между справочниками
+   ========================================== */
+
+.admin-catalog-navigation__item {
+  justify-content: center;
+
+  min-height: 46px;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.admin-catalog-navigation__item .app-icon {
+  color: var(--color-accent-dark);
+}
+
+.admin-catalog-navigation__item:hover:not(:disabled) {
+  border-color: var(--color-accent-dark);
+}
+
+.admin-catalog-navigation__item--active,
+.admin-catalog-navigation__item--active:hover:not(:disabled) {
+  color: #ffffff;
+  background-color: var(--color-primary);
+
+  border-color: var(--color-primary);
+
+  box-shadow: 0 3px 8px rgb(0 0 0 / 10%);
+}
+
+.admin-catalog-navigation__item--active .app-icon {
+  color: inherit;
+}
+
+/* ==========================================
+   Кнопка возвращения на главную
+   ========================================== */
+
+.admin-workspace__footer {
+  display: flex;
+  flex-wrap: wrap;
+
+  padding-top: 8px;
+}
+
+.admin-return-button {
+  justify-content: center;
+
+  min-height: 44px;
+  max-width: 100%;
+
+  color: var(--color-primary);
+  background-color: var(--color-surface);
+
+  border: 1px solid var(--color-primary);
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.admin-return-button:hover:not(:disabled) {
+  background-color: var(--color-accent-light);
+  color: var(--color-primary);
+}
+
+/* ==========================================
+   Разделы в разработке
+   ========================================== */
+
+.admin-placeholder__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 80px;
+  height: 80px;
+
+  background-color: var(--color-accent-light);
+  color: var(--color-primary);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+}
+
+/* ==========================================
+   Клавиатурная навигация
+   ========================================== */
+
+.admin-navigation__item:focus-visible,
+.admin-catalog-navigation__item:focus-visible,
+.admin-return-button:focus-visible,
+.admin-sidebar__back:focus-visible,
+.admin-sidebar__logout:focus-visible,
+.admin-section-card button:focus-visible {
+  outline: 3px solid var(--color-accent-dark);
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   Адаптивность
+   ========================================== */
+
+@media (max-width: 760px) {
+  .admin-navigation__item {
+    justify-content: flex-start;
+  }
+
+  .admin-workspace__title {
+    gap: 10px;
+  }
+
+  .admin-workspace__icon {
+    width: 46px;
+    height: 46px;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-catalog-navigation__item,
+  .admin-return-button {
+    width: 100%;
+  }
+
+  .admin-workspace__footer {
+    width: 100%;
+  }
+
+  .admin-section-card__icon {
+    width: 54px;
+    height: 54px;
+  }
+
+  .admin-section-card:hover {
+    transform: none;
+  }
+}
+
+/* ==========================================
+   Увеличенный размер текста
+   ========================================== */
+
+html[data-accessibility-font="150"]
+  .admin-catalog-navigation__item {
+  justify-content: flex-start;
+}
+
+html[data-accessibility-font="150"]
+  .admin-return-button {
+  white-space: normal;
+}
+
+/* ==========================================
+   Высококонтрастный режим
+   ========================================== */
+
+html[data-accessibility-contrast="high"]
+  .admin-workspace__icon,
+html[data-accessibility-contrast="high"]
+  .admin-section-card__icon,
+html[data-accessibility-contrast="high"]
+  .admin-placeholder__icon,
+html[data-accessibility-contrast="high"]
+  .admin-sidebar__avatar {
+  background-color: #000000;
+  color: #ffffff;
+
+  border: 2px solid #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-navigation__item,
+html[data-accessibility-contrast="high"]
+  .admin-catalog-navigation__item {
+  box-shadow: none;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-navigation__item--active,
+html[data-accessibility-contrast="high"]
+  .admin-navigation__item--active:hover:not(:disabled),
+html[data-accessibility-contrast="high"]
+  .admin-catalog-navigation__item--active,
+html[data-accessibility-contrast="high"]
+  .admin-catalog-navigation__item--active:hover:not(:disabled) {
+  background-color: #ffffff;
+  color: #000000;
+
+  border-color: #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-dashboard .app-icon {
+  color: inherit;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-dashboard :focus-visible {
+  outline: 3px solid #ffff00;
+  outline-offset: 3px;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-section-card:hover {
+  box-shadow: none;
+}
+
+/* ==========================================
+   Ограничение анимации
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-navigation__item,
+  .admin-catalog-navigation__item,
+  .admin-sidebar__logout,
+  .admin-sidebar__back,
+  .admin-return-button,
+  .admin-section-card,
+  .admin-section-card button,
+  .admin-section-card button .app-icon {
+    transition: none;
+  }
+
+  .admin-section-card:hover,
+  .admin-section-card button:hover:not(:disabled) .app-icon {
+    transform: none;
+  }
+}

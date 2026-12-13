@@ -1,0 +1,41 @@
+/* ==========================================
+   Универсальные иконки приложения
+   ========================================== */
+
+.app-icon {
+  display: inline-block;
+
+  flex-shrink: 0;
+
+  vertical-align: middle;
+
+  color: inherit;
+}
+
+/* ==========================================
+   Анимация загрузки
+   ========================================== */
+
+.app-icon--loading {
+  animation: app-icon-spin 0.9s linear infinite;
+}
+
+@keyframes app-icon-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================
+   Доступность
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .app-icon--loading {
+    animation: none;
+  }
+}

@@ -5,11 +5,16 @@ import type { Teacher } from '../types/teacher';
 import type { Classroom } from '../types/classroom';
 import type { LessonFilters } from '../types/lesson-filters';
 
+import { AppIcon } from './AppIcon';
+
+import './PublicSchedule.icons.css';
+
 interface ScheduleFiltersProps {
   readonly studyGroups: StudyGroup[];
   readonly teachers: Teacher[];
   readonly classrooms: Classroom[];
   readonly filters: LessonFilters;
+
   readonly onFiltersChange: (
     filters: LessonFilters,
   ) => void;
@@ -61,8 +66,13 @@ export function ScheduleFilters({
       className="schedule-filters"
       aria-label="Фильтры расписания"
     >
+      {/* Заголовок */}
+
       <div className="schedule-filters__header">
-        <h2>Фильтры расписания</h2>
+        <h2 className="public-section-heading">
+          <AppIcon name="filter" size={24} />
+          Фильтры расписания
+        </h2>
 
         <span aria-live="polite">
           {activeFiltersCount > 0
@@ -71,9 +81,18 @@ export function ScheduleFilters({
         </span>
       </div>
 
+      {/* Поля фильтрации */}
+
       <div className="schedule-filters__fields">
+
+        {/* Учебная группа */}
+
         <div className="schedule-filters__field">
-          <label htmlFor={groupSelectId}>
+          <label
+            htmlFor={groupSelectId}
+            className="public-field-label"
+          >
+            <AppIcon name="groups" size={20} />
             Учебная группа
           </label>
 
@@ -102,8 +121,14 @@ export function ScheduleFilters({
           </select>
         </div>
 
+        {/* Преподаватель */}
+
         <div className="schedule-filters__field">
-          <label htmlFor={teacherSelectId}>
+          <label
+            htmlFor={teacherSelectId}
+            className="public-field-label"
+          >
+            <AppIcon name="teachers" size={20} />
             Преподаватель
           </label>
 
@@ -132,8 +157,14 @@ export function ScheduleFilters({
           </select>
         </div>
 
+        {/* Аудитория */}
+
         <div className="schedule-filters__field">
-          <label htmlFor={classroomSelectId}>
+          <label
+            htmlFor={classroomSelectId}
+            className="public-field-label"
+          >
+            <AppIcon name="classrooms" size={20} />
             Аудитория
           </label>
 
@@ -166,6 +197,8 @@ export function ScheduleFilters({
         </div>
       </div>
 
+      {/* Сброс фильтров */}
+
       <div className="schedule-filters__actions">
         <button
           type="button"
@@ -173,6 +206,7 @@ export function ScheduleFilters({
           disabled={activeFiltersCount === 0}
           onClick={resetFilters}
         >
+          <AppIcon name="refresh" size={18} />
           Сбросить фильтры
         </button>
       </div>

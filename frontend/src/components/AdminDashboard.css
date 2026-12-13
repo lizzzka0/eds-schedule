@@ -5,7 +5,6 @@
 .admin-content.admin-content--dashboard {
   align-items: flex-start;
   justify-content: center;
-
   padding: 32px 24px 48px;
 }
 
@@ -20,7 +19,6 @@
 
   width: 100%;
   max-width: 1440px;
-
   margin: 0 auto;
 }
 
@@ -43,7 +41,6 @@
   color: var(--color-text);
 
   box-shadow: var(--shadow-card);
-
   overflow-wrap: anywhere;
 }
 
@@ -58,7 +55,6 @@
   gap: 14px;
 
   padding-bottom: 24px;
-
   border-bottom: 1px solid var(--color-border);
 
   text-align: center;
@@ -71,7 +67,6 @@
 
   width: 64px;
   height: 64px;
-
   border-radius: 50%;
 
   background-color: var(--color-accent-light);
@@ -97,7 +92,7 @@
 }
 
 /* ==========================================
-   Навигация
+   Основная навигация
    ========================================== */
 
 .admin-navigation {
@@ -109,7 +104,6 @@
 .admin-navigation__item {
   width: 100%;
   min-height: 48px;
-
   padding: 12px 16px;
 
   border: 1px solid transparent;
@@ -149,7 +143,6 @@
   gap: 14px;
 
   padding-top: 20px;
-
   border-top: 1px solid var(--color-border);
 }
 
@@ -170,7 +163,6 @@
 .admin-sidebar__logout:not(:disabled) {
   background-color: var(--color-surface);
   color: var(--color-primary);
-
   border-color: var(--color-primary);
 }
 
@@ -186,7 +178,6 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-
   min-width: 0;
 }
 
@@ -202,9 +193,7 @@
 
 .admin-workspace__heading p {
   max-width: 800px;
-
   color: var(--color-muted);
-
   overflow-wrap: anywhere;
 }
 
@@ -224,7 +213,6 @@
   border-radius: var(--radius-large);
 
   background-color: var(--color-surface);
-
   box-shadow: var(--shadow-card);
 }
 
@@ -261,7 +249,6 @@
   border-radius: var(--radius-large);
 
   background-color: var(--color-surface);
-
   box-shadow: var(--shadow-card);
 
   overflow-wrap: anywhere;
@@ -274,13 +261,11 @@
 
 .admin-section-card p {
   flex: 1;
-
   color: var(--color-muted);
 }
 
 .admin-section-card button {
   align-self: flex-start;
-
   min-height: 44px;
   max-width: 100%;
 }
@@ -301,136 +286,66 @@
   border-radius: var(--radius-large);
 
   background-color: var(--color-surface);
-
   box-shadow: var(--shadow-card);
 }
 
 .admin-placeholder p {
   max-width: 640px;
-
   color: var(--color-muted);
   overflow-wrap: anywhere;
 }
 
 /* ==========================================
-   Адаптивность
+   Навигация между справочниками
    ========================================== */
 
-@media (max-width: 1000px) {
-  .admin-dashboard {
-    grid-template-columns:
-      minmax(210px, 240px)
-      minmax(0, 1fr);
+.admin-catalog-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 
-    gap: 18px;
-  }
+  padding: 16px;
 
-  .admin-section-grid {
-    grid-template-columns: 1fr;
-  }
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 
-@media (max-width: 760px) {
-  .admin-content.admin-content--dashboard {
-    padding: 24px 14px 32px;
-  }
+.admin-catalog-navigation__item {
+  min-height: 44px;
+  padding: 10px 20px;
 
-  .admin-dashboard {
-    grid-template-columns: 1fr;
-  }
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
 
-  .admin-sidebar {
-    padding: 20px 16px;
-  }
+  background: var(--color-surface);
+  color: var(--color-text);
 
-  .admin-navigation {
-    display: grid;
-    grid-template-columns:
-      repeat(2, minmax(0, 1fr));
-  }
-
-  .admin-navigation__item {
-    text-align: center;
-  }
-
-  .admin-sidebar__logout {
-    width: 100%;
-  }
-
-  .admin-workspace__heading h1 {
-    font-size: 1.75rem;
-  }
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 420px) {
-  .admin-navigation {
-    grid-template-columns: 1fr;
-  }
+.admin-catalog-navigation__item:hover:not(:disabled) {
+  background: var(--color-accent-light);
+  color: var(--color-primary);
+}
 
-  .admin-section-card,
-  .admin-welcome,
-  .admin-placeholder {
-    padding: 20px 16px;
-  }
+.admin-catalog-navigation__item--active,
+.admin-catalog-navigation__item--active:hover:not(:disabled) {
+  background: var(--color-accent-light);
+  color: var(--color-primary);
 
-  .admin-section-card button,
-  .admin-placeholder button {
-    width: 100%;
-  }
+  border-color: var(--color-accent-dark);
+
+  font-weight: 600;
 }
 
 /* ==========================================
-   Увеличенный размер текста
+   Общие стили административных справочников
    ========================================== */
-
-html[data-accessibility-font="125"]
-  .admin-section-grid {
-  grid-template-columns: 1fr;
-}
-
-html[data-accessibility-font="150"]
-  .admin-dashboard {
-  grid-template-columns: 1fr;
-}
-
-html[data-accessibility-font="150"]
-  .admin-section-grid {
-  grid-template-columns: 1fr;
-}
-
-html[data-accessibility-font="150"]
-  .admin-navigation {
-  grid-template-columns: 1fr;
-}
-
-/* ==========================================
-   Высококонтрастный режим
-   ========================================== */
-
-html[data-accessibility-contrast="high"]
-  .admin-sidebar__avatar {
-  border: 1px solid #ffffff;
-}
-
-html[data-accessibility-contrast="high"]
-  .admin-navigation__item {
-  border-color: #ffffff;
-}
-
-html[data-accessibility-contrast="high"]
-  .admin-navigation__item--active,
-html[data-accessibility-contrast="high"]
-  .admin-navigation__item--active:hover:not(:disabled) {
-  background-color: #ffffff;
-  color: #000000;
-  border-color: #ffffff;
-}
-
-html[data-accessibility-contrast="high"]
-  .admin-sidebar__logout:hover:not(:disabled) {
-  background-color: #303030;
-  color: #ffffff;
-}
 
 .classrooms-manager {
   display: flex;
@@ -498,10 +413,9 @@ html[data-accessibility-contrast="high"]
 
 .classrooms-manager__statistics {
   display: grid;
-  grid-template-columns: repeat(
-    3,
-    minmax(0, 1fr)
-  );
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
   gap: 14px;
 }
 
@@ -561,10 +475,9 @@ html[data-accessibility-contrast="high"]
 
 .classrooms-manager__fields {
   display: grid;
-  grid-template-columns: repeat(
-    2,
-    minmax(0, 1fr)
-  );
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
   gap: 16px;
 }
 
@@ -574,7 +487,6 @@ html[data-accessibility-contrast="high"]
   gap: 8px;
 
   min-width: 0;
-
   overflow-wrap: anywhere;
 }
 
@@ -628,7 +540,6 @@ html[data-accessibility-contrast="high"]
   border-radius: var(--radius-small);
 
   background: var(--color-surface);
-
   overflow-wrap: anywhere;
 }
 
@@ -653,7 +564,6 @@ html[data-accessibility-contrast="high"]
 .classrooms-manager__table-wrapper {
   width: 100%;
   max-width: 100%;
-
   overflow-x: auto;
 
   border: 1px solid var(--color-border);
@@ -667,7 +577,6 @@ html[data-accessibility-contrast="high"]
   min-width: 700px;
 
   border-collapse: collapse;
-
   text-align: left;
 }
 
@@ -684,7 +593,6 @@ html[data-accessibility-contrast="high"]
 .classrooms-manager__table thead th {
   color: var(--color-primary);
   background: var(--color-accent-light);
-
   font-weight: 600;
 }
 
@@ -727,9 +635,55 @@ html[data-accessibility-contrast="high"]
   border-color: var(--color-border);
 }
 
-/* Адаптивность */
+/* ==========================================
+   Адаптивность
+   ========================================== */
+
+@media (max-width: 1000px) {
+  .admin-dashboard {
+    grid-template-columns:
+      minmax(210px, 240px)
+      minmax(0, 1fr);
+
+    gap: 18px;
+  }
+
+  .admin-section-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
 @media (max-width: 760px) {
+  .admin-content.admin-content--dashboard {
+    padding: 24px 14px 32px;
+  }
+
+  .admin-dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-sidebar {
+    padding: 20px 16px;
+  }
+
+  .admin-navigation {
+    display: grid;
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-navigation__item {
+    text-align: center;
+  }
+
+  .admin-sidebar__logout {
+    width: 100%;
+  }
+
+  .admin-workspace__heading h1 {
+    font-size: 1.75rem;
+  }
+
   .classrooms-manager__statistics {
     grid-template-columns: 1fr;
   }
@@ -746,6 +700,30 @@ html[data-accessibility-contrast="high"]
 }
 
 @media (max-width: 420px) {
+  .admin-navigation {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-section-card,
+  .admin-welcome,
+  .admin-placeholder {
+    padding: 20px 16px;
+  }
+
+  .admin-section-card button,
+  .admin-placeholder button {
+    width: 100%;
+  }
+
+  .admin-catalog-navigation {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-catalog-navigation__item {
+    width: 100%;
+  }
+
   .classrooms-manager__header
     .classrooms-manager__actions {
     width: 100%;
@@ -762,7 +740,35 @@ html[data-accessibility-contrast="high"]
   }
 }
 
-/* Увеличенный размер текста */
+/* ==========================================
+   Увеличенный размер текста
+   ========================================== */
+
+html[data-accessibility-font="125"]
+  .admin-section-grid {
+  grid-template-columns: 1fr;
+}
+
+html[data-accessibility-font="150"]
+  .admin-dashboard {
+  grid-template-columns: 1fr;
+}
+
+html[data-accessibility-font="150"]
+  .admin-section-grid {
+  grid-template-columns: 1fr;
+}
+
+html[data-accessibility-font="150"]
+  .admin-navigation {
+  grid-template-columns: 1fr;
+}
+
+html[data-accessibility-font="150"]
+  .admin-catalog-navigation {
+  flex-direction: column;
+  align-items: stretch;
+}
 
 html[data-accessibility-font="125"]
   .classrooms-manager__statistics,
@@ -778,7 +784,48 @@ html[data-accessibility-font="150"]
   grid-template-columns: 1fr;
 }
 
-/* Высокий контраст */
+/* ==========================================
+   Высококонтрастный режим
+   ========================================== */
+
+html[data-accessibility-contrast="high"]
+  .admin-sidebar__avatar {
+  border: 1px solid #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-navigation__item {
+  border-color: #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-navigation__item--active,
+html[data-accessibility-contrast="high"]
+  .admin-navigation__item--active:hover:not(:disabled) {
+  background-color: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-sidebar__logout:hover:not(:disabled) {
+  background-color: #303030;
+  color: #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-catalog-navigation__item {
+  border-color: #ffffff;
+}
+
+html[data-accessibility-contrast="high"]
+  .admin-catalog-navigation__item--active,
+html[data-accessibility-contrast="high"]
+  .admin-catalog-navigation__item--active:hover:not(:disabled) {
+  background-color: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
 
 html[data-accessibility-contrast="high"]
   .classrooms-manager input {

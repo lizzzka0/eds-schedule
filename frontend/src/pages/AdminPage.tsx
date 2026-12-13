@@ -18,7 +18,7 @@ import {
 
 import '../App.css';
 import './AdminPage.css';
-
+import { SeminaryBrand } from '../components/SeminaryBrand';
 export function AdminPage() {
   const auth = useAuth();
 
@@ -40,9 +40,9 @@ export function AdminPage() {
       <header className="site-header">
         <div className="site-header__content">
           <div className="site-header__brand">
-            <p className="site-header__organization">
-              Екатеринбургская духовная семинария
-            </p>
+            <div className="site-header__organization">
+              <SeminaryBrand />
+            </div>
 
             <p className="site-header__subtitle">
               Электронное расписание

@@ -6,6 +6,10 @@ import type {
   ContrastMode,
 } from '../hooks/useAccessibility';
 
+import { AppIcon } from './AppIcon';
+
+import './PublicSchedule.icons.css';
+
 interface AccessibilityPanelProps {
   readonly settings: AccessibilitySettings;
 
@@ -37,6 +41,9 @@ export function AccessibilityPanel({
 
   return (
     <div className="accessibility">
+
+      {/* Переключение режима доступности */}
+
       <div className="accessibility__toolbar">
         <button
           type="button"
@@ -45,11 +52,22 @@ export function AccessibilityPanel({
           aria-controls={panelId}
           onClick={onToggle}
         >
+          <AppIcon
+            name={
+              settings.enabled
+                ? 'show'
+                : 'accessibility'
+            }
+            size={21}
+          />
+
           {settings.enabled
             ? 'Обычная версия сайта'
             : 'Версия для слабовидящих'}
         </button>
       </div>
+
+      {/* Панель настроек */}
 
       <section
         id={panelId}
@@ -58,9 +76,19 @@ export function AccessibilityPanel({
         hidden={!settings.enabled}
       >
         <div className="accessibility-panel__content">
-          <h2>Настройки отображения</h2>
+          <h2 className="public-section-heading">
+            <AppIcon
+              name="settings"
+              size={25}
+            />
+
+            Настройки отображения
+          </h2>
 
           <div className="accessibility-panel__fields">
+
+            {/* Размер текста */}
+
             <fieldset
               className="accessibility-panel__group"
             >
@@ -96,6 +124,8 @@ export function AccessibilityPanel({
                 ))}
               </div>
             </fieldset>
+
+            {/* Цветовая схема */}
 
             <fieldset
               className="accessibility-panel__group"
@@ -154,12 +184,19 @@ export function AccessibilityPanel({
             </fieldset>
           </div>
 
+          {/* Сброс настроек */}
+
           <div className="accessibility-panel__actions">
             <button
               type="button"
               className="accessibility-panel__reset"
               onClick={onReset}
             >
+              <AppIcon
+                name="refresh"
+                size={19}
+              />
+
               Сбросить настройки
             </button>
           </div>

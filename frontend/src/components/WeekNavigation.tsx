@@ -1,11 +1,17 @@
 import { useId } from 'react';
 
-import type { AcademicWeek } from '../types/academic-week';
+import type {
+  AcademicWeek,
+} from '../types/academic-week';
 
 import {
   findCurrentAcademicWeek,
   formatWeekRange,
 } from '../utils/date';
+
+import { AppIcon } from './AppIcon';
+
+import './PublicSchedule.icons.css';
 
 interface WeekNavigationProps {
   readonly weeks: AcademicWeek[];
@@ -64,13 +70,27 @@ export function WeekNavigation({
             }
           }}
         >
-          <span aria-hidden="true">‹</span>
+          <AppIcon
+            name="previous"
+            size={26}
+          />
         </button>
 
         <div
           className="week-navigation__period"
           aria-live="polite"
         >
+          <div
+            className="public-week-icon"
+            aria-hidden="true"
+          >
+            <AppIcon
+              name="schedule"
+              size={30}
+              strokeWidth={1.7}
+            />
+          </div>
+
           <h2>
             {formatWeekRange(
               selectedWeek.startDate,
@@ -100,13 +120,24 @@ export function WeekNavigation({
             }
           }}
         >
-          <span aria-hidden="true">›</span>
+          <AppIcon
+            name="next"
+            size={26}
+          />
         </button>
       </div>
 
       <div className="week-navigation__controls">
         <div className="week-navigation__select">
-          <label htmlFor={selectId}>
+          <label
+            htmlFor={selectId}
+            className="public-field-label"
+          >
+            <AppIcon
+              name="academicPeriods"
+              size={19}
+            />
+
             Учебная неделя
           </label>
 
@@ -148,6 +179,11 @@ export function WeekNavigation({
             }
           }}
         >
+          <AppIcon
+            name="schedule"
+            size={19}
+          />
+
           Текущая неделя
         </button>
       </div>
@@ -160,6 +196,15 @@ export function WeekNavigation({
         }
         role="status"
       >
+        <AppIcon
+          name={
+            selectedWeek.hasPublishedSchedule
+              ? 'active'
+              : 'time'
+          }
+          size={19}
+        />
+
         {selectedWeek.hasPublishedSchedule
           ? 'Расписание опубликовано'
           : 'Расписание пока не опубликовано'}
