@@ -49,6 +49,14 @@ vi.mock('./AdminTeachers', () => ({
   ),
 }));
 
+vi.mock('./AdminEducationalPrograms', () => ({
+  AdminEducationalPrograms: () => (
+    <section aria-label="Управление образовательными программами">
+      <h2>Образовательные программы</h2>
+    </section>
+  ),
+}));
+
 // ==========================================
 // Тестовые данные
 // ==========================================
@@ -523,7 +531,7 @@ describe('AdminDashboard', () => {
   // Навигация справочника преподавателей
   // ========================================
 
-  it('FE-362: отображает все три административных справочника', () => {
+  it('FE-362: отображает все четыре административных справочника', () => {
     renderDashboard();
 
     openCatalogs();
@@ -534,12 +542,13 @@ describe('AdminDashboard', () => {
     expect(
       within(navigation)
         .getAllByRole('button'),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
 
     for (const catalog of [
       'Аудитории',
       'Дисциплины',
       'Преподаватели',
+      'Образовательные программы',
     ]) {
       expect(
         within(navigation).getByRole(
@@ -790,5 +799,149 @@ describe('AdminDashboard', () => {
         name: 'Управление аудиториями',
       }),
     ).not.toBeInTheDocument();
+  });
+
+  // ========================================
+  // Навигация справочника образовательных программ
+  // ========================================
+
+  it('FE-426: открывает справочник образовательных программ', () => {
+    renderDashboard();
+    openCatalogs();
+
+    const navigation = getCatalogNavigation();
+    const programsButton = within(navigation).getByRole('button', {
+      name: 'Образовательные программы',
+    });
+
+    expect(programsButton).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('region', {
+      name: 'Управление образовательными программами',
+    })).not.toBeInTheDocument();
+
+    fireEvent.click(programsButton);
+
+    expect(screen.getByRole('region', {
+      name: 'Управление образовательными программами',
+    })).toBeInTheDocument();
+    expect(screen.queryByRole('region', {
+      name: 'Управление аудиториями',
+    })).not.toBeInTheDocument();
+    expect(programsButton).toHaveAttribute('aria-pressed', 'true');
+    expect(within(navigation).getByRole('button', {
+      name: 'Аудитории',
+    })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('FE-427: переключается между четырьмя справочниками', () => {
+    renderDashboard();
+    openCatalogs();
+
+    const navigation = getCatalogNavigation();
+    const catalogs = [
+      { title: 'Аудитории', region: 'Управление аудиториями' },
+      { title: 'Дисциплины', region: 'Управление дисциплинами' },
+      { title: 'Преподаватели', region: 'Управление преподавателями' },
+      { title: 'Образовательные программы', region: 'Управление образовательными программами' },
+    ];
+
+    for (const selected of [catalogs[3], catalogs[1], catalogs[2], catalogs[0]]) {
+      fireEvent.click(within(navigation).getByRole('button', {
+        name: selected.title,
+      }));
+
+      for (const catalog of catalogs) {
+        const button = within(navigation).getByRole('button', {
+          name: catalog.title,
+        });
+        const region = screen.queryByRole('region', { name: catalog.region });
+        const isSelected = catalog.title === selected.title;
+
+        expect(button).toHaveAttribute('aria-pressed', String(isSelected));
+        if (isSelected) {
+          expect(region).toBeInTheDocument();
+        } else {
+          expect(region).not.toBeInTheDocument();
+        }
+      }
+    }
+  });
+
+  it('FE-428: сохраняет выбранный справочник программ после возврата на главную', () => {
+    renderDashboard();
+    openCatalogs();
+
+    fireEvent.click(within(getCatalogNavigation()).getByRole('button', {
+      name: 'Образовательные программы',
+    }));
+    fireEvent.click(screen.getByRole('button', { name: 'Вернуться на главную' }));
+
+    expect(screen.getByRole('heading', {
+      name: 'Панель управления', level: 1,
+    })).toBeInTheDocument();
+    expect(screen.queryByRole('region', {
+      name: 'Управление образовательными программами',
+    })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', {
+      name: 'Перейти в раздел «Справочники»',
+    }));
+
+    expect(screen.getByRole('region', {
+      name: 'Управление образовательными программами',
+    })).toBeInTheDocument();
+    expect(within(getCatalogNavigation()).getByRole('button', {
+      name: 'Образовательные программы',
+    })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('FE-429: блокирует переход к образовательным программам при завершении сеанса', () => {
+    const { rerender } = renderDashboard();
+    openCatalogs();
+
+    rerender(<AdminDashboard user={user} isSigningOut={true} error={null} onSignOut={onSignOut} />);
+
+    const programsButton = within(getCatalogNavigation()).getByRole('button', {
+      name: 'Образовательные программы',
+    });
+    expect(programsButton).toBeDisabled();
+    fireEvent.click(programsButton);
+
+    expect(screen.getByRole('region', {
+      name: 'Управление аудиториями',
+    })).toBeInTheDocument();
+    expect(screen.queryByRole('region', {
+      name: 'Управление образовательными программами',
+    })).not.toBeInTheDocument();
+  });
+
+  it('FE-430: сохраняет открытый справочник программ при завершении сеанса', () => {
+    const { rerender } = renderDashboard();
+    openCatalogs();
+
+    fireEvent.click(within(getCatalogNavigation()).getByRole('button', {
+      name: 'Образовательные программы',
+    }));
+
+    rerender(<AdminDashboard user={user} isSigningOut={true} error={null} onSignOut={onSignOut} />);
+
+    const navigation = getCatalogNavigation();
+    for (const button of within(navigation).getAllByRole('button')) {
+      expect(button).toBeDisabled();
+    }
+    const back = screen.getByRole('button', { name: 'Вернуться на главную' });
+    expect(back).toBeDisabled();
+    fireEvent.click(back);
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Преподаватели' }));
+
+    expect(screen.getByRole('region', {
+      name: 'Управление образовательными программами',
+    })).toBeInTheDocument();
+    expect(screen.queryByRole('region', {
+      name: 'Управление преподавателями',
+    })).not.toBeInTheDocument();
+    expect(within(navigation).getByRole('button', {
+      name: 'Образовательные программы',
+    })).toHaveAttribute('aria-pressed', 'true');
   });
 });

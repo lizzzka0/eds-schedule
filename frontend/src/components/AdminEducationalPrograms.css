@@ -1,0 +1,69 @@
+/* ==========================================
+   Справочник образовательных программ.
+
+   Повторное использование оформления
+   административных справочников.
+   ========================================== */
+
+@import './AdminClassrooms.css';
+
+/* ==========================================
+   Статистика
+   ========================================== */
+
+.educational-programs-manager
+  .classrooms-manager__statistics {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ==========================================
+   Форма и поиск
+   ========================================== */
+
+.educational-programs-manager
+  .classrooms-manager__fields,
+.educational-programs-manager
+  .classrooms-manager__filters {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ==========================================
+   Таблица образовательных программ
+   ========================================== */
+
+.educational-programs-manager
+  .classrooms-manager__table {
+  min-width: 520px;
+}
+
+.educational-programs-manager
+  .classrooms-manager__table tbody th {
+  overflow-wrap: anywhere;
+}
+
+.educational-programs-manager
+  .classrooms-manager__table th:first-child,
+.educational-programs-manager
+  .classrooms-manager__table td:first-child {
+  width: 70px;
+}
+
+.educational-programs-manager
+  .classrooms-manager__table th:last-child,
+.educational-programs-manager
+  .classrooms-manager__table td:last-child {
+  width: 240px;
+}
+
+/* ==========================================
+   Адаптивность
+   ========================================== */
+
+@media (max-width: 760px) {
+  .educational-programs-manager
+    .classrooms-manager__table th:last-child,
+  .educational-programs-manager
+    .classrooms-manager__table td:last-child {
+    width: 160px;
+  }
+}

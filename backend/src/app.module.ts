@@ -22,6 +22,10 @@ import {
   AdminTeachersModule,
 } from './admin/teachers/admin-teachers.module';
 
+import {
+  AdminEducationalProgramsModule,
+} from './admin/educational-programs/admin-educational-programs.module';
+
 @Module({
   imports: [
     LessonsModule,
@@ -33,6 +37,7 @@ import {
     AdminClassroomsModule,
     AdminDisciplinesModule,
     AdminTeachersModule,
+    AdminEducationalProgramsModule,
   ],
 
   controllers: [

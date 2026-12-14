@@ -17,6 +17,10 @@ import {
 } from './AdminTeachers';
 
 import {
+  AdminEducationalPrograms,
+} from './AdminEducationalPrograms';
+
+import {
   AppIcon,
 } from './AppIcon';
 
@@ -70,7 +74,7 @@ const SECTIONS: readonly AdminSectionInfo[] = [
     id: 'catalogs',
     title: 'Справочники',
     description:
-      'Управление группами, преподавателями, дисциплинами и аудиториями.',
+      'Управление образовательными программами, учебными группами, преподавателями, дисциплинами и аудиториями.',
     icon: 'catalogs',
   },
   {
@@ -89,7 +93,8 @@ const SECTIONS: readonly AdminSectionInfo[] = [
 type AdminCatalog =
   | 'classrooms'
   | 'disciplines'
-  | 'teachers';
+  | 'teachers'
+  | 'educational-programs';
 
 interface AdminCatalogInfo {
   readonly id: AdminCatalog;
@@ -112,6 +117,11 @@ const CATALOGS: readonly AdminCatalogInfo[] = [
     id: 'teachers',
     title: 'Преподаватели',
     icon: 'teachers',
+  },
+  {
+    id: 'educational-programs',
+    title: 'Образовательные программы',
+    icon: 'catalogs',
   },
 ];
 
@@ -434,6 +444,12 @@ export function AdminDashboard({
 
             {activeCatalog === 'teachers' && (
               <AdminTeachers />
+            )}
+
+            {/* Справочник образовательных программ */}
+
+            {activeCatalog === 'educational-programs' && (
+              <AdminEducationalPrograms />
             )}
 
             {/* Возвращение на главную */}
