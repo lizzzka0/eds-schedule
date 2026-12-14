@@ -1,0 +1,12 @@
+/* Общие стили справочников подключены через AdminDashboard.css. */
+.study-groups-manager .classrooms-manager__table { min-width: 780px; }
+.study-groups-manager .classrooms-manager__table th,
+.study-groups-manager .classrooms-manager__table td { overflow-wrap: anywhere; }
+.study-groups-manager .admin-catalog-navigation { margin-block: 1rem; }
+.study-groups-manager .admin-catalog-navigation__item[aria-pressed='true'] {
+  font-weight: 700;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.study-groups-manager .classrooms-manager__filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.study-groups-manager .classrooms-manager__fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }

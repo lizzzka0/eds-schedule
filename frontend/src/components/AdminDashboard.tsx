@@ -20,6 +20,8 @@ import {
   AdminEducationalPrograms,
 } from './AdminEducationalPrograms';
 
+import { AdminStudyGroups } from './AdminStudyGroups';
+
 import {
   AppIcon,
 } from './AppIcon';
@@ -94,7 +96,8 @@ type AdminCatalog =
   | 'classrooms'
   | 'disciplines'
   | 'teachers'
-  | 'educational-programs';
+  | 'educational-programs'
+  | 'study-groups';
 
 interface AdminCatalogInfo {
   readonly id: AdminCatalog;
@@ -122,6 +125,11 @@ const CATALOGS: readonly AdminCatalogInfo[] = [
     id: 'educational-programs',
     title: 'Образовательные программы',
     icon: 'catalogs',
+  },
+  {
+    id: 'study-groups',
+    title: 'Учебные группы и подгруппы',
+    icon: 'groups',
   },
 ];
 
@@ -450,6 +458,10 @@ export function AdminDashboard({
 
             {activeCatalog === 'educational-programs' && (
               <AdminEducationalPrograms />
+            )}
+
+            {activeCatalog === 'study-groups' && (
+              <AdminStudyGroups />
             )}
 
             {/* Возвращение на главную */}

@@ -57,6 +57,14 @@ vi.mock('./AdminEducationalPrograms', () => ({
   ),
 }));
 
+vi.mock('./AdminStudyGroups', () => ({
+  AdminStudyGroups: () => (
+    <section aria-label="Управление учебными группами и подгруппами">
+      <h2>Учебные группы и подгруппы</h2>
+    </section>
+  ),
+}));
+
 // ==========================================
 // Тестовые данные
 // ==========================================
@@ -531,7 +539,7 @@ describe('AdminDashboard', () => {
   // Навигация справочника преподавателей
   // ========================================
 
-  it('FE-362: отображает все четыре административных справочника', () => {
+  it('FE-362: отображает все пять административных справочников', () => {
     renderDashboard();
 
     openCatalogs();
@@ -542,13 +550,14 @@ describe('AdminDashboard', () => {
     expect(
       within(navigation)
         .getAllByRole('button'),
-    ).toHaveLength(4);
+    ).toHaveLength(5);
 
     for (const catalog of [
       'Аудитории',
       'Дисциплины',
       'Преподаватели',
       'Образовательные программы',
+      'Учебные группы и подгруппы',
     ]) {
       expect(
         within(navigation).getByRole(
@@ -944,4 +953,41 @@ describe('AdminDashboard', () => {
       name: 'Образовательные программы',
     })).toHaveAttribute('aria-pressed', 'true');
   });
+
+  // Навигация справочника учебных групп и подгрупп
+
+  it('FE-473: открывает справочник учебных групп и подгрупп', () => {
+    renderDashboard(); openCatalogs();
+    const button = within(getCatalogNavigation()).getByRole('button', { name: 'Учебные группы и подгруппы' });
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('region', { name: 'Управление учебными группами и подгруппами' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Управление аудиториями' })).not.toBeInTheDocument();
+  });
+
+  it('FE-474: переключается с групп на образовательные программы', () => {
+    renderDashboard(); openCatalogs();
+    const nav = within(getCatalogNavigation());
+    fireEvent.click(nav.getByRole('button', { name: 'Учебные группы и подгруппы' }));
+    fireEvent.click(nav.getByRole('button', { name: 'Образовательные программы' }));
+    expect(screen.getByRole('region', { name: 'Управление образовательными программами' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Управление учебными группами и подгруппами' })).not.toBeInTheDocument();
+  });
+
+  it('FE-475: сохраняет выбор справочника групп при возвращении', () => {
+    renderDashboard(); openCatalogs();
+    fireEvent.click(within(getCatalogNavigation()).getByRole('button', { name: 'Учебные группы и подгруппы' }));
+    fireEvent.click(within(getNavigation()).getByRole('button', { name: 'Главная' }));
+    openCatalogs();
+    expect(screen.getByRole('region', { name: 'Управление учебными группами и подгруппами' })).toBeInTheDocument();
+  });
+
+  it('FE-476: блокирует переход к группам при завершении сеанса', () => {
+    const { rerender } = renderDashboard(); openCatalogs();
+    rerender(<AdminDashboard user={user} isSigningOut={true} error={null} onSignOut={onSignOut} />);
+    const button = within(getCatalogNavigation()).getByRole('button', { name: 'Учебные группы и подгруппы' });
+    expect(button).toBeDisabled(); fireEvent.click(button);
+    expect(screen.queryByRole('region', { name: 'Управление учебными группами и подгруппами' })).not.toBeInTheDocument();
+  });
+
 });
