@@ -1,0 +1,31 @@
+import { Body, Controller, Get, Header, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '../../auth/guards/auth.guard';
+import type { AuthenticatedRequest } from '../../auth/guards/auth.guard';
+import { CsrfGuard } from '../../auth/guards/csrf.guard';
+import { AdminSchedulesService } from './admin-schedules.service';
+import type { ScheduleSummary, ScheduleDetail } from './admin-schedules.service';
+import { AdminScheduleDto } from './dto/admin-schedule.dto';
+
+@Controller('api/admin/schedules')
+@UseGuards(AuthGuard, CsrfGuard)
+export class AdminSchedulesController {
+  constructor(private readonly service: AdminSchedulesService) {}
+
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  public async findAll(@Query('academicWeekId') academicWeekId: unknown): Promise<ScheduleSummary[]> {
+    return this.service.findAll(AdminScheduleDto.parseId(academicWeekId));
+  }
+
+  @Get(':id')
+  @Header('Cache-Control', 'no-store')
+  public async findOne(@Param('id') id: string): Promise<ScheduleDetail> {
+    return this.service.findOne(AdminScheduleDto.parseId(id));
+  }
+
+  @Post()
+  @Header('Cache-Control', 'no-store')
+  public async create(@Body() body: unknown, @Req() request: AuthenticatedRequest): Promise<ScheduleSummary> {
+    return this.service.create(AdminScheduleDto.from(body), request.authUser.id);
+  }
+}

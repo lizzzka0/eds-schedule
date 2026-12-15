@@ -1,0 +1,8 @@
+/* Редактор использует общие стили административной панели и сохраняет контраст темы. */
+.schedule-editor { min-width: 0; display: grid; gap: 1rem; }
+.schedule-editor__panel { min-width: 0; padding: 1rem; border: 1px solid currentColor; border-radius: .5rem; display: grid; gap: .75rem; }
+.schedule-editor__panel h3 { margin: 0; }
+.schedule-editor__panel .classrooms-manager__table-wrapper { max-width: 100%; overflow-x: auto; }
+.schedule-editor__panel .classrooms-manager__table { min-width: 580px; }
+.schedule-editor select { max-width: 100%; min-width: 0; }
+.schedule-editor [aria-pressed="true"] { font-weight: 700; outline: 2px solid currentColor; outline-offset: 2px; }

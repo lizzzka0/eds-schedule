@@ -1,0 +1,72 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../../prisma/prisma.service';
+import type { AdminScheduleDto } from './dto/admin-schedule.dto';
+
+// Одинаковый контракт метаданных для списка, просмотра и создания версии.
+const summarySelect = {
+  id: true, academicWeekId: true, version: true, status: true,
+  createdAt: true, publishedAt: true, createdById: true, publishedById: true,
+  _count: { select: { lessons: true } },
+} satisfies Prisma.ScheduleSelect;
+
+const detailSelect = {
+  ...summarySelect,
+  lessons: {
+    orderBy: [{ lessonDate: 'asc' }, { startTime: 'asc' }, { id: 'asc' }],
+    select: {
+      id: true, lessonDate: true, startTime: true, endTime: true, lessonType: true,
+      discipline: { select: { name: true } },
+      teacher: { select: { lastName: true, firstName: true, middleName: true } },
+      classroom: { select: { number: true } },
+      subgroup: { select: { name: true } },
+      groupAcademicYear: { select: { course: true, studyGroup: { select: { name: true } } } },
+    },
+  },
+} satisfies Prisma.ScheduleSelect;
+
+export type ScheduleSummary = Prisma.ScheduleGetPayload<{ select: typeof summarySelect }>;
+export type ScheduleDetail = Prisma.ScheduleGetPayload<{ select: typeof detailSelect }>;
+
+@Injectable()
+export class AdminSchedulesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async requireWeek(tx: Prisma.TransactionClient, id: number): Promise<void> {
+    if (!await tx.academicWeek.findUnique({ where: { id }, select: { id: true } })) {
+      throw new NotFoundException('Учебная неделя не найдена');
+    }
+  }
+
+  public async findAll(academicWeekId: number): Promise<ScheduleSummary[]> {
+    await this.requireWeek(this.prisma, academicWeekId);
+    return this.prisma.schedule.findMany({ where: { academicWeekId }, orderBy: [{ version: 'desc' }, { id: 'desc' }], select: summarySelect });
+  }
+
+  public async findOne(id: number): Promise<ScheduleDetail> {
+    const schedule = await this.prisma.schedule.findUnique({ where: { id }, select: detailSelect });
+    if (!schedule) throw new NotFoundException('Версия расписания не найдена');
+    return schedule;
+  }
+
+  public async create(dto: AdminScheduleDto, userId: number): Promise<ScheduleSummary> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        await this.requireWeek(tx, dto.academicWeekId);
+        const draft = await tx.schedule.findFirst({ where: { academicWeekId: dto.academicWeekId, status: 'DRAFT' }, select: { id: true } });
+        if (draft) throw new ConflictException('Для выбранной недели уже существует черновик');
+        const latest = await tx.schedule.findFirst({ where: { academicWeekId: dto.academicWeekId }, orderBy: { version: 'desc' }, select: { version: true } });
+        const version = (latest?.version ?? 0) + 1;
+        if (version > 2147483647) throw new ConflictException('Достигнут предел номера версии');
+        // Автор определяется только по действующему сеансу. Публикация здесь невозможна.
+        return tx.schedule.create({ data: { academicWeekId: dto.academicWeekId, version, status: 'DRAFT', createdById: userId }, select: summarySelect });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2002' || error.code === 'P2034') throw new ConflictException('Версии изменились одновременно. Обновите список');
+        if (error.code === 'P2003') throw new ConflictException('Учебная неделя или пользователь больше недоступны');
+      }
+      throw error;
+    }
+  }
+}

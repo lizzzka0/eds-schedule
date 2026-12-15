@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState } from 'react';
+import { ApiError } from '../api/client';
+import { fetchAdminYears, fetchAdminSemesters, fetchAdminWeeks } from '../api/admin-academic-periods';
+import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule } from '../api/admin-schedules';
+import type { AdminAcademicYear, AdminSemester, AdminAcademicWeek } from '../types/admin-academic-period';
+import type { AdminScheduleSummary, AdminScheduleDetail, AdminScheduleStatus, AdminLessonType } from '../types/admin-schedule';
+import { AppIcon } from './AppIcon';
+import './AdminScheduleEditor.css';
+
+const statuses: Record<AdminScheduleStatus, string> = { DRAFT: 'Черновик', PUBLISHED: 'Опубликовано', ARCHIVED: 'Архив' };
+const lessonTypes: Record<AdminLessonType, string> = { LECTURE: 'Лекция', SEMINAR: 'Семинар', PRACTICAL: 'Практическое занятие', CONSULTATION: 'Консультация', EXAM: 'Экзамен', CREDIT: 'Зачёт' };
+function message(cause: unknown): string {
+  if (cause instanceof ApiError) {
+    if (cause.status === 401) return 'Сеанс авторизации завершён. Необходимо войти повторно.';
+    if (cause.status === 403) return 'Сервер отклонил запрос.';
+    if (cause.status === 404) return 'Учебная неделя или версия не найдена. Обновите данные.';
+    if (cause.status === 409) return 'Конфликт версий. Обновите список и выберите существующий черновик.';
+    if (cause.status === 400) return 'Проверьте выбранную учебную неделю.';
+  }
+  return 'Не удалось выполнить операцию. Проверьте подключение к серверу.';
+}
+function dateLabel(date: string): string { return date.slice(0, 10).split('-').reverse().join('.'); }
+
+export function AdminScheduleEditor() {
+  const [years, setYears] = useState<AdminAcademicYear[]>([]);
+  const [semesters, setSemesters] = useState<AdminSemester[]>([]);
+  const [weeks, setWeeks] = useState<AdminAcademicWeek[]>([]);
+  const [yearId, setYearId] = useState('');
+  const [semesterId, setSemesterId] = useState('');
+  const [weekId, setWeekId] = useState('');
+  const [versions, setVersions] = useState<AdminScheduleSummary[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [detail, setDetail] = useState<AdminScheduleDetail | null>(null);
+  const [periodLoading, setPeriodLoading] = useState(true);
+  const [periodFailed, setPeriodFailed] = useState(false);
+  const [listLoading, setListLoading] = useState(false);
+  const [listFailed, setListFailed] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [expired, setExpired] = useState(false);
+  const [periodError, setPeriodError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [periodRevision, setPeriodRevision] = useState(0);
+  const [listRevision, setListRevision] = useState(0);
+  const [detailRevision, setDetailRevision] = useState(0);
+  const busy = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const [y, s, w] = await Promise.all([fetchAdminYears(controller.signal), fetchAdminSemesters(controller.signal), fetchAdminWeeks(controller.signal)]);
+        if (controller.signal.aborted) return;
+        setYears(y); setSemesters(s); setWeeks(w); setPeriodFailed(false);
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+        if (cause instanceof ApiError && cause.status === 401) setExpired(true);
+        setPeriodError(message(cause)); setPeriodFailed(true);
+      } finally { if (!controller.signal.aborted) setPeriodLoading(false); }
+    }
+    void load(); return () => controller.abort();
+  }, [periodRevision]);
+
+  useEffect(() => {
+    if (!weekId) return;
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const rows = await fetchAdminSchedules(Number(weekId), controller.signal);
+        if (controller.signal.aborted) return;
+        setVersions(rows); setListFailed(false);
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+        if (cause instanceof ApiError && cause.status === 401) setExpired(true);
+        setListError(message(cause)); setListFailed(true);
+      } finally { if (!controller.signal.aborted) setListLoading(false); }
+    }
+    void load(); return () => controller.abort();
+  }, [weekId, listRevision]);
+
+  useEffect(() => {
+    if (selectedId === null) return;
+    const controller = new AbortController();
+    async function load(id: number) {
+      try {
+        const row = await fetchAdminSchedule(id, controller.signal);
+        if (!controller.signal.aborted) setDetail(row);
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+        if (cause instanceof ApiError && cause.status === 401) setExpired(true);
+        setDetailError(message(cause));
+      } finally { if (!controller.signal.aborted) setDetailLoading(false); }
+    }
+    void load(selectedId); return () => controller.abort();
+  }, [selectedId, detailRevision]);
+
+  const availableSemesters = semesters.filter((item) => String(item.academicYearId) === yearId).sort((a, b) => a.number - b.number);
+  const availableWeeks = weeks.filter((item) => String(item.semesterId) === semesterId).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const hasDraft = versions.some((item) => item.status === 'DRAFT');
+  const periodBlocked = periodLoading || periodFailed || saving || expired;
+  const listBlocked = periodBlocked || listLoading || listFailed || !weekId;
+
+  function clearDetail() { setSelectedId(null); setDetail(null); setDetailError(null); setDetailLoading(false); }
+  function changeWeek(value: string) {
+    setWeekId(value); setVersions([]); setListError(null); setListFailed(false); setListLoading(Boolean(value)); setNotice(null); clearDetail();
+  }
+  function openVersion(id: number) {
+    setDetail(null); setDetailError(null); setDetailLoading(true); setSelectedId(id); setDetailRevision((value) => value + 1);
+  }
+  function reloadPeriods() {
+    setYearId(''); setSemesterId(''); changeWeek(''); setPeriodError(null); setPeriodLoading(true); setPeriodRevision((value) => value + 1);
+  }
+  function reloadVersions() {
+    setVersions([]); setListError(null); setListLoading(true); setNotice(null); clearDetail(); setListRevision((value) => value + 1);
+  }
+  async function createDraft() {
+    if (listBlocked || hasDraft || busy.current) return;
+    busy.current = true; setSaving(true); setListError(null); setNotice(null);
+    try {
+      const row = await createAdminSchedule(Number(weekId));
+      if (!mounted.current) return;
+      setVersions((previous) => [row, ...previous.filter((item) => item.id !== row.id)]);
+      setNotice('Черновик создан.'); openVersion(row.id);
+    } catch (cause) {
+      if (!mounted.current) return;
+      if (cause instanceof ApiError && cause.status === 401) setExpired(true);
+      if (cause instanceof ApiError && cause.status === 409) setListFailed(true);
+      setListError(message(cause));
+    } finally { busy.current = false; if (mounted.current) setSaving(false); }
+  }
+
+  return (
+    <section className="classrooms-manager schedule-editor" aria-label="Редактор расписания">
+      <header className="classrooms-manager__header"><div><h2>Редактор расписания</h2><p>Выберите учебную неделю, откройте версию или создайте пустой черновик.</p></div>
+        <button type="button" className="classrooms-manager__secondary" disabled={periodLoading || saving || expired} onClick={reloadPeriods}><AppIcon name="refresh" />Обновить периоды</button>
+      </header>
+      {periodError && <p role="alert">{periodError}</p>}
+      {periodLoading && <p role="status">Загрузка учебных периодов...</p>}
+      <div className="classrooms-manager__filters">
+        <label>Учебный год<select value={yearId} disabled={periodBlocked} onChange={(event) => { setYearId(event.target.value); setSemesterId(''); changeWeek(''); }}><option value="">Выберите год</option>{[...years].sort((a, b) => b.startDate.localeCompare(a.startDate)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label>Семестр<select value={semesterId} disabled={periodBlocked || !yearId} onChange={(event) => { setSemesterId(event.target.value); changeWeek(''); }}><option value="">Выберите семестр</option>{availableSemesters.map((item) => <option key={item.id} value={item.id}>Семестр {item.number}</option>)}</select></label>
+        <label>Учебная неделя<select value={weekId} disabled={periodBlocked || !semesterId} onChange={(event) => changeWeek(event.target.value)}><option value="">Выберите неделю</option>{availableWeeks.map((item) => <option key={item.id} value={item.id}>Неделя {item.number}: {dateLabel(item.startDate)} – {dateLabel(item.endDate)}</option>)}</select></label>
+      </div>
+      {yearId && availableSemesters.length === 0 && <p>В учебном году нет семестров.</p>}
+      {semesterId && availableWeeks.length === 0 && <p>В семестре нет учебных недель.</p>}
+      {!weekId && <p className="classrooms-manager__hint">Выберите учебную неделю для просмотра версий.</p>}
+      {weekId && <section className="schedule-editor__panel" aria-label="Версии расписания">
+        <h3>Версии расписания</h3>
+        <div className="classrooms-manager__actions">
+          <button type="button" disabled={listBlocked || hasDraft} onClick={() => void createDraft()}><AppIcon name="add" />{saving ? 'Создание...' : 'Создать черновик'}</button>
+          <button type="button" className="classrooms-manager__secondary" disabled={periodBlocked || listLoading} onClick={reloadVersions}><AppIcon name="refresh" />Обновить версии</button>
+        </div>
+        {listError && <p role="alert">{listError}</p>}{notice && <p role="status">{notice}</p>}
+        {listLoading ? <p role="status">Загрузка версий...</p> : !listFailed && <>
+          {hasDraft && <p className="classrooms-manager__hint">Черновик уже существует. Выберите его в списке.</p>}
+          {versions.length === 0 ? <p>Версии расписания отсутствуют.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Таблица версий" tabIndex={0}>
+            <table className="classrooms-manager__table"><thead><tr><th scope="col">Версия</th><th scope="col">Статус</th><th scope="col">Занятий</th><th scope="col">Действия</th></tr></thead><tbody>
+              {[...versions].sort((a, b) => b.version - a.version).map((item) => <tr key={item.id}><th scope="row">Версия {item.version}</th><td>{statuses[item.status]}</td><td>{item._count.lessons}</td><td><button type="button" className="classrooms-manager__secondary" aria-pressed={selectedId === item.id} aria-label={`Открыть версию ${item.version}`} disabled={saving || expired} onClick={() => openVersion(item.id)}>Открыть</button></td></tr>)}
+            </tbody></table></div>}
+        </>}
+      </section>}
+      {selectedId !== null && <section className="schedule-editor__panel" aria-label="Просмотр версии">
+        {detailLoading && <p role="status">Загрузка занятий...</p>}
+        {detailError && <p role="alert">{detailError}</p>}
+        {detail && <>
+          <h3>Версия {detail.version} — {statuses[detail.status]}</h3>
+          <p>{detail.status === 'DRAFT' ? 'Черновик не виден в публичном расписании. Управление занятиями будет подключено на следующем этапе.' : 'Историческая или опубликованная версия доступна только для просмотра.'}</p>
+          {detail.lessons.length === 0 ? <p>В этой версии пока нет занятий.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Таблица занятий" tabIndex={0}>
+            <table className="classrooms-manager__table"><thead><tr><th scope="col">Дата</th><th scope="col">Время</th><th scope="col">Группа и курс</th><th scope="col">Дисциплина</th><th scope="col">Вид занятия</th><th scope="col">Преподаватель</th><th scope="col">Аудитория</th></tr></thead><tbody>
+              {detail.lessons.map((lesson) => <tr key={lesson.id}><td>{dateLabel(lesson.lessonDate)}</td><td>{lesson.startTime.slice(11, 16)}–{lesson.endTime.slice(11, 16)}</td><td>{lesson.groupAcademicYear.studyGroup.name}{lesson.subgroup ? ` — ${lesson.subgroup.name}` : ''} ({lesson.groupAcademicYear.course} курс)</td><th scope="row">{lesson.discipline.name}</th><td>{lessonTypes[lesson.lessonType]}</td><td>{[lesson.teacher.lastName, lesson.teacher.firstName, lesson.teacher.middleName].filter(Boolean).join(' ')}</td><td>{lesson.classroom?.number ?? 'Не назначена'}</td></tr>)}
+            </tbody></table></div>}
+        </>}
+      </section>}
+    </section>
+  );
+}

@@ -1,0 +1,23 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule } from './admin-schedules';
+const base = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const row = { id: 3, academicWeekId: 2, version: 1, status: 'DRAFT' };
+const mock = vi.fn<typeof fetch>();
+function response(data: unknown, status = 200) { return new Response(JSON.stringify(data), { status }); }
+describe('API редактора расписания', () => {
+  beforeEach(() => { mock.mockReset(); vi.stubGlobal('fetch', mock); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it('FE-553: получает список версий указанной недели', async () => { mock.mockResolvedValue(response([row])); await expect(fetchAdminSchedules(2)).resolves.toEqual([row]); expect(mock).toHaveBeenCalledWith(`${base}/api/admin/schedules?academicWeekId=2`, { method: 'GET', credentials: 'include', signal: undefined }); });
+
+  it('FE-554: передаёт сигнал отмены для списка', async () => { const controller = new AbortController(); mock.mockResolvedValue(response([])); await fetchAdminSchedules(2, controller.signal); expect(mock).toHaveBeenCalledWith(`${base}/api/admin/schedules?academicWeekId=2`, { method: 'GET', credentials: 'include', signal: controller.signal }); });
+
+  it('FE-555: получает детальную версию с занятиями', async () => { const controller = new AbortController(); const detail = { ...row, lessons: [] }; mock.mockResolvedValue(response(detail)); await expect(fetchAdminSchedule(3, controller.signal)).resolves.toEqual(detail); expect(mock).toHaveBeenCalledWith(`${base}/api/admin/schedules/3`, { method: 'GET', credentials: 'include', signal: controller.signal }); });
+
+  it('FE-556: создаёт черновик без номера версии и автора в теле', async () => { mock.mockResolvedValue(response(row, 201)); await expect(createAdminSchedule(2)).resolves.toEqual(row); expect(mock).toHaveBeenCalledWith(`${base}/api/admin/schedules`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ academicWeekId: 2 }) }); });
+
+  it('FE-557: передаёт конфликт версий', async () => { mock.mockResolvedValue(response({}, 409)); await expect(createAdminSchedule(2)).rejects.toMatchObject({ status: 409 }); });
+
+  it('FE-558: передаёт отсутствие авторизации', async () => { mock.mockResolvedValue(response({}, 401)); await expect(fetchAdminSchedules(2)).rejects.toMatchObject({ status: 401 }); });
+
+  it('FE-559: передаёт ошибку сети', async () => { const cause = new Error('offline'); mock.mockRejectedValue(cause); await expect(fetchAdminSchedule(3)).rejects.toBe(cause); });
+});

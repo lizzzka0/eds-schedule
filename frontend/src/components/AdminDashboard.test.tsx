@@ -57,6 +57,10 @@ vi.mock('./AdminEducationalPrograms', () => ({
   ),
 }));
 
+vi.mock('./AdminScheduleEditor', () => ({
+  AdminScheduleEditor: () => <section aria-label="Редактор расписания"><h2>Редактор расписания</h2></section>,
+}));
+
 vi.mock('./AdminAcademicPeriods', () => ({
   AdminAcademicPeriods: () => <section aria-label="Управление учебными периодами"><h2>Учебные годы</h2></section>,
 }));
@@ -240,6 +244,9 @@ describe('AdminDashboard', () => {
             name: 'Раздел находится в разработке',
           }),
         ).not.toBeInTheDocument();
+      } else if (section === 'Расписание') {
+        expect(screen.getByRole('region', { name: 'Редактор расписания' })).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Раздел находится в разработке' })).not.toBeInTheDocument();
       } else if (section === 'Учебные периоды') {
         expect(screen.getByRole('region', { name: 'Управление учебными периодами' })).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'Раздел находится в разработке' })).not.toBeInTheDocument();
@@ -1043,4 +1050,10 @@ describe('AdminDashboard', () => {
     expect(button).toBeDisabled(); fireEvent.click(button);
     expect(screen.queryByRole('region', { name: 'Управление группами по учебным годам' })).not.toBeInTheDocument();
   });
+
+  it('FE-575: открывает редактор из бокового меню', () => { renderDashboard(); fireEvent.click(within(getNavigation()).getByRole('button', { name: 'Расписание' })); expect(screen.getByRole('region', { name: 'Редактор расписания' })).toBeInTheDocument(); expect(screen.queryByRole('heading', { name: 'Раздел находится в разработке' })).not.toBeInTheDocument(); });
+
+  it('FE-576: открывает редактор через карточку и возвращается на главную', () => { renderDashboard(); fireEvent.click(screen.getByRole('button', { name: 'Перейти в раздел «Расписание»' })); expect(screen.getByRole('region', { name: 'Редактор расписания' })).toBeInTheDocument(); fireEvent.click(screen.getByRole('button', { name: 'Вернуться на главную' })); expect(screen.getByRole('heading', { name: 'Панель управления', level: 1 })).toBeInTheDocument(); });
+
+  it('FE-577: блокирует переход в редактор при выходе', () => { renderDashboard(true); const button = within(getNavigation()).getByRole('button', { name: 'Расписание' }); expect(button).toBeDisabled(); fireEvent.click(button); expect(screen.queryByRole('region', { name: 'Редактор расписания' })).not.toBeInTheDocument(); });
 });

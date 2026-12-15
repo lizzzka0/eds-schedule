@@ -27,7 +27,6 @@ import type {
 
 import { AppIcon } from './AppIcon';
 
-import './AdminClassrooms.css';
 import './AdminCatalog.icons.css';
 
 // ==========================================
