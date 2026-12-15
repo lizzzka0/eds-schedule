@@ -1,0 +1,14 @@
+/* Учебные периоды используют общие стили административной панели. */
+.academic-periods-manager { display: grid; gap: 1rem; min-width: 0; }
+.academic-periods-manager .academic-periods-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.academic-periods-manager .academic-periods-actions button,
+.academic-periods-manager > button { display: inline-flex; align-items: center; gap: .4rem; padding: .65rem .9rem; border: 1px solid currentColor; border-radius: .4rem; cursor: pointer; font: inherit; color: inherit; background: transparent; }
+.academic-periods-manager button:disabled { opacity: .65; cursor: not-allowed; }
+.academic-periods-manager label { display: grid; gap: .4rem; }
+.academic-periods-manager input, .academic-periods-manager select { max-width: 100%; min-width: 0; padding: .5rem; font: inherit; }
+.academic-periods-form, .academic-periods-confirm { padding: 1rem; border: 1px solid currentColor; border-radius: .5rem; }
+.academic-periods-form .academic-periods-actions { margin-top: 1rem; }
+.academic-periods-table { overflow-x: auto; }
+.academic-periods-table table { min-width: 650px; }
+.academic-periods-table caption { text-align: left; padding: .5rem; font-weight: 600; }
+.academic-periods-message { padding: .7rem; border: 1px solid currentColor; border-radius: .4rem; }

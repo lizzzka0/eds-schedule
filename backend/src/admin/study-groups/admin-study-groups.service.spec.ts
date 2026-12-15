@@ -6,8 +6,8 @@ import { StudyGroupDto, SubgroupDto } from './dto/study-group.dto';
 
 const groupDto = new StudyGroupDto(1, 'Т-1', 'FULL_TIME', true);
 const subgroupDto = new SubgroupDto(2, 'А', true);
-const group = { id: 2, ...groupDto };
-const subgroup = { id: 3, ...subgroupDto };
+const group = { id: 2, programId: groupDto.programId, name: groupDto.name, studyForm: groupDto.studyForm, isActive: groupDto.isActive };
+const subgroup = { id: 3, studyGroupId: subgroupDto.studyGroupId, name: subgroupDto.name, isActive: subgroupDto.isActive };
 const model = () => ({ findMany: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() });
 const prismaMock = { studyGroup: model(), subgroup: model(), educationalProgram: { findUnique: jest.fn() } };
 const service = new AdminStudyGroupsService(prismaMock as unknown as PrismaService);
@@ -39,7 +39,7 @@ describe('AdminStudyGroupsService', () => {
   it('BE-346: создаёт группу', async () => {
     prismaMock.studyGroup.create.mockResolvedValue(group);
     await expect(service.createGroup(groupDto)).resolves.toEqual(group);
-    expect(prismaMock.studyGroup.create).toHaveBeenCalledWith({ data: { ...groupDto } });
+    expect(prismaMock.studyGroup.create).toHaveBeenCalledWith({ data: { programId: groupDto.programId, name: groupDto.name, studyForm: groupDto.studyForm, isActive: groupDto.isActive } });
   });
 
   it('BE-347: не создаёт группу без существующей программы', async () => {
@@ -50,9 +50,9 @@ describe('AdminStudyGroupsService', () => {
 
   it('BE-348: редактирует и деактивирует группу', async () => {
     const dto = new StudyGroupDto(1, 'Т-2', 'PART_TIME', false);
-    prismaMock.studyGroup.update.mockResolvedValue({ id: 2, ...dto });
-    await expect(service.updateGroup(2, dto)).resolves.toEqual({ id: 2, ...dto });
-    expect(prismaMock.studyGroup.update).toHaveBeenCalledWith({ where: { id: 2 }, data: { ...dto } });
+    prismaMock.studyGroup.update.mockResolvedValue({ id: 2, programId: dto.programId, name: dto.name, studyForm: dto.studyForm, isActive: dto.isActive });
+    await expect(service.updateGroup(2, dto)).resolves.toEqual({ id: 2, programId: dto.programId, name: dto.name, studyForm: dto.studyForm, isActive: dto.isActive });
+    expect(prismaMock.studyGroup.update).toHaveBeenCalledWith({ where: { id: 2 }, data: { programId: dto.programId, name: dto.name, studyForm: dto.studyForm, isActive: dto.isActive } });
   });
 
   it('BE-349: отклоняет обновление без существующей программы', async () => {
@@ -95,7 +95,7 @@ describe('AdminStudyGroupsService', () => {
   it('BE-356: создаёт подгруппу в существующей группе', async () => {
     prismaMock.subgroup.create.mockResolvedValue(subgroup);
     await expect(service.createSubgroup(subgroupDto)).resolves.toEqual(subgroup);
-    expect(prismaMock.subgroup.create).toHaveBeenCalledWith({ data: { ...subgroupDto } });
+    expect(prismaMock.subgroup.create).toHaveBeenCalledWith({ data: { studyGroupId: subgroupDto.studyGroupId, name: subgroupDto.name, isActive: subgroupDto.isActive } });
   });
 
   it('BE-357: не создаёт подгруппу без родителя', async () => {
@@ -111,8 +111,8 @@ describe('AdminStudyGroupsService', () => {
 
   it('BE-359: изменяет наименование и активность подгруппы', async () => {
     const dto = new SubgroupDto(2, 'Б', false);
-    prismaMock.subgroup.update.mockResolvedValue({ id: 3, ...dto });
-    await expect(service.updateSubgroup(3, dto)).resolves.toEqual({ id: 3, ...dto });
+    prismaMock.subgroup.update.mockResolvedValue({ id: 3, studyGroupId: dto.studyGroupId, name: dto.name, isActive: dto.isActive });
+    await expect(service.updateSubgroup(3, dto)).resolves.toEqual({ id: 3, studyGroupId: dto.studyGroupId, name: dto.name, isActive: dto.isActive });
     expect(prismaMock.subgroup.update).toHaveBeenCalledWith({ where: { id: 3 }, data: { name: 'Б', isActive: false } });
   });
 

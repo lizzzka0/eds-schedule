@@ -57,6 +57,10 @@ vi.mock('./AdminEducationalPrograms', () => ({
   ),
 }));
 
+vi.mock('./AdminAcademicPeriods', () => ({
+  AdminAcademicPeriods: () => <section aria-label="Управление учебными периодами"><h2>Учебные годы</h2></section>,
+}));
+
 vi.mock('./AdminStudyGroups', () => ({
   AdminStudyGroups: () => (
     <section aria-label="Управление учебными группами и подгруппами">
@@ -232,6 +236,9 @@ describe('AdminDashboard', () => {
             name: 'Раздел находится в разработке',
           }),
         ).not.toBeInTheDocument();
+      } else if (section === 'Учебные периоды') {
+        expect(screen.getByRole('region', { name: 'Управление учебными периодами' })).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Раздел находится в разработке' })).not.toBeInTheDocument();
       } else {
         expect(
           screen.getByRole('heading', {
@@ -990,4 +997,20 @@ describe('AdminDashboard', () => {
     expect(screen.queryByRole('region', { name: 'Управление учебными группами и подгруппами' })).not.toBeInTheDocument();
   });
 
+
+  it('FE-521: открывает учебные периоды из бокового меню', () => {
+    renderDashboard(); fireEvent.click(within(getNavigation()).getByRole('button', { name: 'Учебные периоды' })); expect(screen.getByRole('region', { name: 'Управление учебными периодами' })).toBeInTheDocument(); expect(screen.queryByRole('heading', { name: 'Раздел находится в разработке' })).not.toBeInTheDocument();
+  });
+
+  it('FE-522: открывает учебные периоды через карточку и возвращается на главную', () => {
+    renderDashboard(); fireEvent.click(screen.getByRole('button', { name: 'Перейти в раздел «Учебные периоды»' })); expect(screen.getByRole('region', { name: 'Управление учебными периодами' })).toBeInTheDocument(); fireEvent.click(screen.getByRole('button', { name: 'Вернуться на главную' })); expect(screen.getByRole('heading', { name: 'Панель управления', level: 1 })).toBeInTheDocument(); expect(screen.queryByRole('region', { name: 'Управление учебными периодами' })).not.toBeInTheDocument();
+  });
+
+  it('FE-523: переключается между учебными периодами и справочниками', () => {
+    renderDashboard(); fireEvent.click(within(getNavigation()).getByRole('button', { name: 'Учебные периоды' })); openCatalogs(); expect(screen.getByRole('region', { name: 'Управление аудиториями' })).toBeInTheDocument(); expect(screen.queryByRole('region', { name: 'Управление учебными периодами' })).not.toBeInTheDocument();
+  });
+
+  it('FE-524: блокирует переход в учебные периоды при завершении сеанса', () => {
+    renderDashboard(true); const button = within(getNavigation()).getByRole('button', { name: 'Учебные периоды' }); expect(button).toBeDisabled(); fireEvent.click(button); expect(screen.queryByRole('region', { name: 'Управление учебными периодами' })).not.toBeInTheDocument();
+  });
 });

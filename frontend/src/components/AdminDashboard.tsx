@@ -21,6 +21,7 @@ import {
 } from './AdminEducationalPrograms';
 
 import { AdminStudyGroups } from './AdminStudyGroups';
+import { AdminAcademicPeriods } from './AdminAcademicPeriods';
 
 import {
   AppIcon,
@@ -396,6 +397,15 @@ export function AdminDashboard({
                   </button>
                 </article>
               ))}
+            </div>
+          </>
+        ) : activeSection === 'academic-periods' ? (
+          <>
+            <AdminAcademicPeriods />
+            <div className="admin-workspace__footer">
+              <button type="button" className="admin-return-button" disabled={isSigningOut} onClick={() => setActiveSection('dashboard')}>
+                <AppIcon name="back" size={18} /> Вернуться на главную
+              </button>
             </div>
           </>
         ) : activeSection === 'catalogs' ? (
