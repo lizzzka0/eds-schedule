@@ -3,7 +3,7 @@ import type { AdminEditableLesson } from '../types/admin-lesson';
 export interface LessonSlot { start: string; end: string }
 export type ScheduleView = 'group' | 'teacher' | 'classroom';
 // Suggested shortcuts, not binding bell times. Actual saved intervals are retained.
-const suggestedSlots: readonly LessonSlot[] = [
+export const suggestedSlots: readonly LessonSlot[] = [
   { start: '09:00', end: '10:30' }, { start: '10:45', end: '12:15' },
   { start: '12:30', end: '14:00' }, { start: '14:15', end: '15:45' },
   { start: '16:00', end: '17:30' },
@@ -19,9 +19,9 @@ export function gridDays(start: string, end: string): string[] {
   for (let day = start; day <= end && days.length < 7; day = plusDays(day, 1)) days.push(day);
   return days;
 }
-export function gridSlots(rows: readonly AdminEditableLesson[]): LessonSlot[] {
+export function gridSlots(rows: readonly AdminEditableLesson[], shortcuts: readonly LessonSlot[] = suggestedSlots): LessonSlot[] {
   const slots = new Map<string, LessonSlot>();
-  for (const slot of [...suggestedSlots, ...rows.map((row) => ({ start: lessonTime(row.startTime), end: lessonTime(row.endTime) }))]) slots.set(`${slot.start}/${slot.end}`, slot);
+  for (const slot of [...shortcuts, ...rows.map((row) => ({ start: lessonTime(row.startTime), end: lessonTime(row.endTime) }))]) slots.set(`${slot.start}/${slot.end}`, slot);
   return [...slots.values()].sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
 }
 export function filterLessons(rows: readonly AdminEditableLesson[], view: ScheduleView, resource: string): AdminEditableLesson[] {
