@@ -22,6 +22,7 @@ import {
 
 import { AdminStudyGroups } from './AdminStudyGroups';
 import { AdminAcademicPeriods } from './AdminAcademicPeriods';
+import { AdminGroupAcademicYears } from './AdminGroupAcademicYears';
 
 import {
   AppIcon,
@@ -98,7 +99,8 @@ type AdminCatalog =
   | 'disciplines'
   | 'teachers'
   | 'educational-programs'
-  | 'study-groups';
+  | 'study-groups'
+  | 'group-academic-years';
 
 interface AdminCatalogInfo {
   readonly id: AdminCatalog;
@@ -131,6 +133,11 @@ const CATALOGS: readonly AdminCatalogInfo[] = [
     id: 'study-groups',
     title: 'Учебные группы и подгруппы',
     icon: 'groups',
+  },
+  {
+    id: 'group-academic-years',
+    title: 'Группы по учебным годам',
+    icon: 'academicPeriods',
   },
 ];
 
@@ -472,6 +479,10 @@ export function AdminDashboard({
 
             {activeCatalog === 'study-groups' && (
               <AdminStudyGroups />
+            )}
+
+            {activeCatalog === 'group-academic-years' && (
+              <AdminGroupAcademicYears />
             )}
 
             {/* Возвращение на главную */}

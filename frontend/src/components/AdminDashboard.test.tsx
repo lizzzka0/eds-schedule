@@ -61,6 +61,10 @@ vi.mock('./AdminAcademicPeriods', () => ({
   AdminAcademicPeriods: () => <section aria-label="Управление учебными периодами"><h2>Учебные годы</h2></section>,
 }));
 
+vi.mock('./AdminGroupAcademicYears', () => ({
+  AdminGroupAcademicYears: () => <section aria-label="Управление группами по учебным годам"><h2>Группы по учебным годам</h2></section>,
+}));
+
 vi.mock('./AdminStudyGroups', () => ({
   AdminStudyGroups: () => (
     <section aria-label="Управление учебными группами и подгруппами">
@@ -546,7 +550,7 @@ describe('AdminDashboard', () => {
   // Навигация справочника преподавателей
   // ========================================
 
-  it('FE-362: отображает все пять административных справочников', () => {
+  it('FE-362: отображает все шесть административных справочников', () => {
     renderDashboard();
 
     openCatalogs();
@@ -557,7 +561,7 @@ describe('AdminDashboard', () => {
     expect(
       within(navigation)
         .getAllByRole('button'),
-    ).toHaveLength(5);
+    ).toHaveLength(6);
 
     for (const catalog of [
       'Аудитории',
@@ -565,6 +569,7 @@ describe('AdminDashboard', () => {
       'Преподаватели',
       'Образовательные программы',
       'Учебные группы и подгруппы',
+      'Группы по учебным годам',
     ]) {
       expect(
         within(navigation).getByRole(
@@ -1012,5 +1017,30 @@ describe('AdminDashboard', () => {
 
   it('FE-524: блокирует переход в учебные периоды при завершении сеанса', () => {
     renderDashboard(true); const button = within(getNavigation()).getByRole('button', { name: 'Учебные периоды' }); expect(button).toBeDisabled(); fireEvent.click(button); expect(screen.queryByRole('region', { name: 'Управление учебными периодами' })).not.toBeInTheDocument();
+  });
+
+
+  it('FE-550: открывает справочник групп по учебным годам', () => {
+    renderDashboard(); openCatalogs();
+    const button = within(getCatalogNavigation()).getByRole('button', { name: 'Группы по учебным годам' });
+    fireEvent.click(button); expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('region', { name: 'Управление группами по учебным годам' })).toBeInTheDocument();
+  });
+
+  it('FE-551: сохраняет выбранный справочник при возвращении на главную', () => {
+    renderDashboard(); openCatalogs();
+    fireEvent.click(within(getCatalogNavigation()).getByRole('button', { name: 'Группы по учебным годам' }));
+    fireEvent.click(within(getNavigation()).getByRole('button', { name: 'Главная' })); openCatalogs();
+    expect(screen.getByRole('region', { name: 'Управление группами по учебным годам' })).toBeInTheDocument();
+    fireEvent.click(within(getCatalogNavigation()).getByRole('button', { name: 'Учебные группы и подгруппы' }));
+    expect(screen.queryByRole('region', { name: 'Управление группами по учебным годам' })).not.toBeInTheDocument();
+  });
+
+  it('FE-552: блокирует переход к группам по учебным годам при завершении сеанса', () => {
+    const { rerender } = renderDashboard(); openCatalogs();
+    rerender(<AdminDashboard user={user} isSigningOut={true} error={null} onSignOut={onSignOut} />);
+    const button = within(getCatalogNavigation()).getByRole('button', { name: 'Группы по учебным годам' });
+    expect(button).toBeDisabled(); fireEvent.click(button);
+    expect(screen.queryByRole('region', { name: 'Управление группами по учебным годам' })).not.toBeInTheDocument();
   });
 });

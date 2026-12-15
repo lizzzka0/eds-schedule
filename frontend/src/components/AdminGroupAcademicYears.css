@@ -1,0 +1,11 @@
+/* Общие стили справочников определены в AdminDashboard.css. */
+.group-academic-years-manager { min-width: 0; }
+.group-academic-years-manager .classrooms-manager__table { min-width: 660px; }
+.group-academic-years-manager .classrooms-manager__table tbody th { overflow-wrap: anywhere; }
+.group-academic-years-manager .group-year-message { padding: .7rem; border: 1px solid currentColor; border-radius: .4rem; }
+.group-academic-years-manager .classrooms-manager__fields,
+.group-academic-years-manager .classrooms-manager__filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) {
+  .group-academic-years-manager .classrooms-manager__fields,
+  .group-academic-years-manager .classrooms-manager__filters { grid-template-columns: minmax(0, 1fr); }
+}

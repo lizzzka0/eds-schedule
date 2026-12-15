@@ -28,6 +28,7 @@ import {
 
 import { AdminStudyGroupsModule } from './admin/study-groups/admin-study-groups.module';
 import { AdminAcademicPeriodsModule } from './admin/academic-periods/admin-academic-periods.module';
+import { AdminGroupAcademicYearsModule } from './admin/group-academic-years/admin-group-academic-years.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { AdminAcademicPeriodsModule } from './admin/academic-periods/admin-acade
     AdminEducationalProgramsModule,
     AdminStudyGroupsModule,
     AdminAcademicPeriodsModule,
+    AdminGroupAcademicYearsModule,
   ],
 
   controllers: [
