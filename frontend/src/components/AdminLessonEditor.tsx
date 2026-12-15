@@ -4,6 +4,9 @@ import { ApiError } from '../api/client';
 import { fetchAdminLessonContext, createAdminLesson, updateAdminLesson, deleteAdminLesson } from '../api/admin-lessons';
 import type { AdminEditableLesson, AdminLessonContext, AdminLessonInput } from '../types/admin-lesson';
 import type { AdminLessonType } from '../types/admin-schedule';
+import { AdminLessonWeekGrid } from './AdminLessonWeekGrid';
+import { filterLessons } from './lesson-week-grid';
+import type { LessonSlot, ScheduleView } from './lesson-week-grid';
 import './AdminLessonEditor.css';
 
 const types: Record<AdminLessonType, string> = { LECTURE: 'Лекция', SEMINAR: 'Семинар', PRACTICAL: 'Практическое занятие', CONSULTATION: 'Консультация', EXAM: 'Экзамен', CREDIT: 'Зачёт' };
@@ -32,6 +35,16 @@ export function AdminLessonEditor({ scheduleId, onChanged, onBusyChange, onExpir
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
+  const [layout, setLayout] = useState<'grid' | 'list'>('grid');
+  const [view, setView] = useState<ScheduleView>('group');
+  const [resource, setResource] = useState('');
+  const [gridPage, setGridPage] = useState('');
+  const [teacherSearch, setTeacherSearch] = useState('');
+  const [disciplineSearch, setDisciplineSearch] = useState('');
+  const [roomSearch, setRoomSearch] = useState('');
+  const formRef = useRef<HTMLFormElement>(null);
+  const formOpen = form !== null;
+  useEffect(() => { if (formOpen) formRef.current?.querySelector<HTMLInputElement>('input[type="date"]')?.focus(); }, [formOpen]);
   const busy = useRef(false);
   const mounted = useRef(false);
   const expiredCallback = useRef(onExpired);
@@ -50,8 +63,23 @@ export function AdminLessonEditor({ scheduleId, onChanged, onBusyChange, onExpir
   const group = context?.groups.find((item) => String(item.id) === form?.group);
   const subgroups = context?.subgroups.filter((item) => item.studyGroupId === group?.studyGroupId) ?? [];
   function reload() { setContext(null); setLoading(true); setError(null); setRevision((value) => value + 1); }
-  function openCreate() { if (!context) return; setError(null); setNotice(null); setForm({ id: null, group: '', subgroup: '', teacher: '', discipline: '', classroom: '', day: context.startDate, start: '09:00', end: '10:30', type: 'LECTURE' }); }
-  function openEdit(row: AdminEditableLesson) { setError(null); setNotice(null); setForm({ id: row.id, group: String(row.groupAcademicYearId), subgroup: row.subgroupId === null ? '' : String(row.subgroupId), teacher: String(row.teacherId), discipline: String(row.disciplineId), classroom: row.classroomId === null ? '' : String(row.classroomId), day: date(row.lessonDate), start: time(row.startTime), end: time(row.endTime), type: row.lessonType }); }
+  const defaultGroup = context?.groups.find((item) => item.studyGroup.isActive);
+  const selectedResource = resource || (view === 'group' && defaultGroup ? String(defaultGroup.id) : 'all');
+  const visibleLessons = filterLessons(context?.lessons ?? [], view, selectedResource);
+  const page = context && gridPage >= context.startDate && gridPage <= context.endDate ? gridPage : context?.startDate ?? '';
+  const controlsBlocked = blocked || Boolean(form || target);
+  const match = (label: string, query: string) => label.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru'));
+  function resetSearch() { setTeacherSearch(''); setDisciplineSearch(''); setRoomSearch(''); }
+  function openCreate(day?: string, slot?: LessonSlot) {
+    if (!context) return;
+    setError(null); setNotice(null); resetSearch();
+    const id = selectedResource === 'all' ? '' : selectedResource;
+    setForm({ id: null, group: view === 'group' && context.groups.some((item) => String(item.id) === id && item.studyGroup.isActive) ? id : '', subgroup: '',
+      teacher: view === 'teacher' && context.teachers.some((item) => String(item.id) === id && item.isActive) ? id : '', discipline: '',
+      classroom: view === 'classroom' && context.classrooms.some((item) => String(item.id) === id && item.isActive) ? id : '',
+      day: day ?? page, start: slot?.start ?? '09:00', end: slot?.end ?? '10:30', type: 'LECTURE' });
+  }
+  function openEdit(row: AdminEditableLesson) { setError(null); setNotice(null); resetSearch(); setForm({ id: row.id, group: String(row.groupAcademicYearId), subgroup: row.subgroupId === null ? '' : String(row.subgroupId), teacher: String(row.teacherId), discipline: String(row.disciplineId), classroom: row.classroomId === null ? '' : String(row.classroomId), day: date(row.lessonDate), start: time(row.startTime), end: time(row.endTime), type: row.lessonType }); }
   function change(update: Partial<Form>) { setForm((previous) => previous ? { ...previous, ...update } : null); }
   async function runWrite(operation: () => Promise<unknown>, success: string) {
     if (blocked || busy.current) return;
@@ -69,22 +97,37 @@ export function AdminLessonEditor({ scheduleId, onChanged, onBusyChange, onExpir
     await runWrite(() => id === null ? createAdminLesson(scheduleId, data) : updateAdminLesson(scheduleId, id, data), 'Занятие сохранено.');
   }
   return <section className="lesson-editor" aria-label="Управление занятиями">
-    <h4>Управление занятиями черновика</h4><p>Проверка пересечений занятий будет подключена на следующем этапе.</p>
+    <h4>Конструктор расписания</h4><p>Выберите группу, преподавателя или аудиторию. Проверка пересечений будет подключена на следующем этапе.</p>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
-    <div className="classrooms-manager__actions"><button type="button" disabled={blocked || !context || Boolean(form || target)} onClick={openCreate}>Добавить занятие</button><button type="button" className="classrooms-manager__secondary" disabled={blocked || Boolean(form || target)} onClick={reload}>Обновить занятия</button></div>
+    <div className="classrooms-manager__actions"><button type="button" disabled={blocked || !context || Boolean(form || target)} onClick={() => openCreate()}>Добавить занятие</button><button type="button" className="classrooms-manager__secondary" disabled={blocked || Boolean(form || target)} onClick={reload}>Обновить занятия</button></div>
+    {context && <div className="lesson-week__toolbar">
+      <div className="classrooms-manager__actions" role="group" aria-label="Вид редактора">
+        <button type="button" aria-pressed={layout === 'grid'} disabled={controlsBlocked} onClick={() => setLayout('grid')}>Сетка недели</button>
+        <button type="button" aria-pressed={layout === 'list'} disabled={controlsBlocked} onClick={() => setLayout('list')}>Список занятий</button>
+      </div>
+      <label>Режим просмотра<select value={view} disabled={controlsBlocked} onChange={(event) => { setView(event.target.value as ScheduleView); setResource(''); }}><option value="group">По группе</option><option value="teacher">По преподавателю</option><option value="classroom">По аудитории</option></select></label>
+      <label>{view === 'group' ? 'Группа в расписании' : view === 'teacher' ? 'Преподаватель в расписании' : 'Аудитория в расписании'}<select value={selectedResource} disabled={controlsBlocked} onChange={(event) => setResource(event.target.value)}><option value="all">Все</option>
+        {view === 'group' ? context.groups.map((item) => <option key={item.id} value={item.id}>{item.studyGroup.name} ({item.course} курс){item.studyGroup.isActive ? '' : ' — неактивна'}</option>) : view === 'teacher' ? context.teachers.map((item) => <option key={item.id} value={item.id}>{teacherName(item)}{item.isActive ? '' : ' — неактивен'}</option>) : context.classrooms.map((item) => <option key={item.id} value={item.id}>{item.number}{item.isActive ? '' : ' — неактивна'}</option>)}
+      </select></label>
+      <span role="status">Занятий в выбранном представлении: {visibleLessons.length}</span>
+    </div>}
     {loading && <p role="status">Загрузка занятий и справочников...</p>}
-    {context && form && <form className="classrooms-manager__form" aria-label="Форма занятия" noValidate onSubmit={(event) => void submit(event)}><h4>{form.id === null ? 'Добавление занятия' : 'Редактирование занятия'}</h4><div className="classrooms-manager__fields">
+    {context && form && <form ref={formRef} className="classrooms-manager__form lesson-week__form" aria-label="Форма занятия" noValidate onSubmit={(event) => void submit(event)}><h4>{form.id === null ? 'Добавление занятия' : 'Редактирование занятия'}</h4><div className="classrooms-manager__fields">
       <label>Дата занятия<input type="date" min={context.startDate} max={context.endDate} required disabled={blocked} value={form.day} onChange={(event) => change({ day: event.target.value })} /></label>
       <label>Начало<input type="time" required disabled={blocked} value={form.start} onChange={(event) => change({ start: event.target.value })} /></label>
       <label>Окончание<input type="time" required disabled={blocked} value={form.end} onChange={(event) => change({ end: event.target.value })} /></label>
-      <label>Группа и курс<select required disabled={blocked} value={form.group} onChange={(event) => change({ group: event.target.value, subgroup: '' })}><option value="">Выберите группу</option>{context.groups.map((item) => <option key={item.id} value={item.id} disabled={!item.studyGroup.isActive}>{item.studyGroup.name} ({item.course} курс, ID: {item.id}){item.studyGroup.isActive ? '' : ' — неактивна'}</option>)}</select></label>
+      <label>Группа и курс<select required disabled={blocked} value={form.group} onChange={(event) => change({ group: event.target.value, subgroup: '' })}><option value="">Выберите группу</option>{context.groups.map((item) => <option key={item.id} value={item.id} disabled={!item.studyGroup.isActive}>{item.studyGroup.name} ({item.course} курс){item.studyGroup.isActive ? '' : ' — неактивна'}</option>)}</select></label>
       <label>Подгруппа<select disabled={blocked || !group} value={form.subgroup} onChange={(event) => change({ subgroup: event.target.value })}><option value="">Вся группа</option>{subgroups.map((item) => <option key={item.id} value={item.id} disabled={!item.isActive}>{item.name}{item.isActive ? '' : ' — неактивна'}</option>)}</select></label>
-      <label>Преподаватель<select required disabled={blocked} value={form.teacher} onChange={(event) => change({ teacher: event.target.value })}><option value="">Выберите преподавателя</option>{context.teachers.map((item) => <option key={item.id} value={item.id} disabled={!item.isActive}>{teacherName(item)} (ID: {item.id}){item.isActive ? '' : ' — неактивен'}</option>)}</select></label>
-      <label>Дисциплина<select required disabled={blocked} value={form.discipline} onChange={(event) => change({ discipline: event.target.value })}><option value="">Выберите дисциплину</option>{context.disciplines.map((item) => <option key={item.id} value={item.id} disabled={!item.isActive}>{item.name}{item.isActive ? '' : ' — неактивна'}</option>)}</select></label>
-      <label>Аудитория<select disabled={blocked} value={form.classroom} onChange={(event) => change({ classroom: event.target.value })}><option value="">Не назначена</option>{context.classrooms.map((item) => <option key={item.id} value={item.id} disabled={!item.isActive}>{item.number}{item.isActive ? '' : ' — неактивна'}</option>)}</select></label>
+      <label>Поиск преподавателя<input type="search" value={teacherSearch} disabled={blocked} onChange={(event) => setTeacherSearch(event.target.value)} /></label>
+      <label>Преподаватель<select required disabled={blocked} value={form.teacher} onChange={(event) => change({ teacher: event.target.value })}><option value="">Выберите преподавателя</option>{context.teachers.filter((item) => String(item.id) === form.teacher || match(teacherName(item), teacherSearch)).map((item) => <option key={item.id} value={item.id} disabled={!item.isActive}>{teacherName(item)}{item.isActive ? '' : ' — неактивен'}</option>)}</select></label>
+      <label>Поиск дисциплины<input type="search" value={disciplineSearch} disabled={blocked} onChange={(event) => setDisciplineSearch(event.target.value)} /></label>
+      <label>Дисциплина<select required disabled={blocked} value={form.discipline} onChange={(event) => change({ discipline: event.target.value })}><option value="">Выберите дисциплину</option>{context.disciplines.filter((item) => String(item.id) === form.discipline || match(item.name, disciplineSearch)).map((item) => <option key={item.id} value={item.id} disabled={!item.isActive}>{item.name}{item.isActive ? '' : ' — неактивна'}</option>)}</select></label>
+      <label>Поиск аудитории<input type="search" value={roomSearch} disabled={blocked} onChange={(event) => setRoomSearch(event.target.value)} /></label>
+      <label>Аудитория<select disabled={blocked} value={form.classroom} onChange={(event) => change({ classroom: event.target.value })}><option value="">Не назначена</option>{context.classrooms.filter((item) => String(item.id) === form.classroom || match(item.number, roomSearch)).map((item) => <option key={item.id} value={item.id} disabled={!item.isActive}>{item.number}{item.isActive ? '' : ' — неактивна'}</option>)}</select></label>
       <label>Вид занятия<select disabled={blocked} value={form.type} onChange={(event) => change({ type: event.target.value as AdminLessonType })}>{Object.entries(types).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-    </div><div className="classrooms-manager__actions"><button type="submit" disabled={blocked}>{saving ? 'Сохранение...' : 'Сохранить занятие'}</button><button type="button" className="classrooms-manager__secondary" disabled={saving} onClick={() => { setForm(null); setError(null); }}>Отмена</button></div></form>}
-    {target && <section className="classrooms-manager__confirmation" aria-label="Подтверждение удаления занятия"><p>Удалить занятие №{target.id} из черновика?</p><div className="classrooms-manager__actions"><button type="button" className="classrooms-manager__danger" disabled={blocked} onClick={() => void runWrite(() => deleteAdminLesson(scheduleId, target.id), 'Занятие удалено.')}>Подтвердить удаление</button><button type="button" disabled={saving} onClick={() => { setTarget(null); setError(null); }}>Отмена</button></div></section>}
-    {context && (context.lessons.length === 0 ? <p>В черновике нет занятий.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Редактируемые занятия" tabIndex={0}><table className="classrooms-manager__table"><thead><tr><th scope="col">Дата и время</th><th scope="col">Группа и курс</th><th scope="col">Дисциплина</th><th scope="col">Вид</th><th scope="col">Преподаватель</th><th scope="col">Аудитория</th><th scope="col">Действия</th></tr></thead><tbody>{context.lessons.map((row) => { const g = context.groups.find((item) => item.id === row.groupAcademicYearId); const t = context.teachers.find((item) => item.id === row.teacherId); return <tr key={row.id}><td>{date(row.lessonDate)} {time(row.startTime)}–{time(row.endTime)}</td><td>{g ? `${g.studyGroup.name} (${g.course} курс)` : `ID: ${row.groupAcademicYearId}`}{row.subgroupId !== null ? ` — ${context.subgroups.find((item) => item.id === row.subgroupId)?.name ?? row.subgroupId}` : ''}</td><th scope="row">{context.disciplines.find((item) => item.id === row.disciplineId)?.name ?? row.disciplineId}</th><td>{types[row.lessonType]}</td><td>{t ? teacherName(t) : row.teacherId}</td><td>{row.classroomId === null ? 'Не назначена' : context.classrooms.find((item) => item.id === row.classroomId)?.number ?? row.classroomId}</td><td><div className="classrooms-manager__row-actions"><button type="button" className="classrooms-manager__secondary" aria-label={`Изменить занятие ${row.id}`} disabled={blocked || Boolean(form || target)} onClick={() => openEdit(row)}>Изменить</button><button type="button" className="classrooms-manager__danger" aria-label={`Удалить занятие ${row.id}`} disabled={blocked || Boolean(form || target)} onClick={() => { setTarget(row); setError(null); setNotice(null); }}>Удалить</button></div></td></tr>; })}</tbody></table></div>)}
+    </div><div className="classrooms-manager__actions"><button type="submit" disabled={blocked}>{saving ? 'Сохранение...' : 'Сохранить занятие'}</button>{form.id !== null && <><button type="button" className="classrooms-manager__secondary" disabled={blocked} onClick={() => { change({ id: null }); setNotice('Копия занятия: выберите нужную дату или время и сохраните.'); }}>Дублировать занятие</button><button type="button" className="classrooms-manager__danger" disabled={blocked} onClick={() => { const row = context.lessons.find((item) => item.id === form.id); if (row) { setTarget(row); setForm(null); setError(null); setNotice(null); } }}>Удалить открытое занятие</button></>}<button type="button" className="classrooms-manager__secondary" disabled={saving} onClick={() => { setForm(null); setError(null); }}>Отмена</button></div></form>}
+    {target && <section className="classrooms-manager__confirmation" aria-label="Подтверждение удаления занятия"><p>Удалить занятие «{context?.disciplines.find((item) => item.id === target.disciplineId)?.name ?? 'Дисциплина'}», {date(target.lessonDate)} {time(target.startTime)} из черновика?</p><div className="classrooms-manager__actions"><button type="button" className="classrooms-manager__danger" disabled={blocked} onClick={() => void runWrite(() => deleteAdminLesson(scheduleId, target.id), 'Занятие удалено.')}>Подтвердить удаление</button><button type="button" disabled={saving} onClick={() => { setTarget(null); setError(null); }}>Отмена</button></div></section>}
+    {context && layout === 'grid' && <AdminLessonWeekGrid context={context} rows={visibleLessons} page={page} blocked={controlsBlocked} onPage={setGridPage} onAdd={openCreate} onEdit={openEdit} />}
+    {context && layout === 'list' && (visibleLessons.length === 0 ? <p>{context.lessons.length === 0 ? 'В черновике нет занятий.' : 'Для выбранного представления занятий нет.'}</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Редактируемые занятия" tabIndex={0}><table className="classrooms-manager__table"><thead><tr><th scope="col">Дата и время</th><th scope="col">Группа и курс</th><th scope="col">Дисциплина</th><th scope="col">Вид</th><th scope="col">Преподаватель</th><th scope="col">Аудитория</th><th scope="col">Действия</th></tr></thead><tbody>{visibleLessons.map((row) => { const g = context.groups.find((item) => item.id === row.groupAcademicYearId); const t = context.teachers.find((item) => item.id === row.teacherId); return <tr key={row.id}><td>{date(row.lessonDate)} {time(row.startTime)}–{time(row.endTime)}</td><td>{g ? `${g.studyGroup.name} (${g.course} курс)` : `ID: ${row.groupAcademicYearId}`}{row.subgroupId !== null ? ` — ${context.subgroups.find((item) => item.id === row.subgroupId)?.name ?? row.subgroupId}` : ''}</td><th scope="row">{context.disciplines.find((item) => item.id === row.disciplineId)?.name ?? row.disciplineId}</th><td>{types[row.lessonType]}</td><td>{t ? teacherName(t) : row.teacherId}</td><td>{row.classroomId === null ? 'Не назначена' : context.classrooms.find((item) => item.id === row.classroomId)?.number ?? row.classroomId}</td><td><div className="classrooms-manager__row-actions"><button type="button" className="classrooms-manager__secondary" aria-label={`Изменить занятие ${row.id}`} disabled={blocked || Boolean(form || target)} onClick={() => openEdit(row)}>Изменить</button><button type="button" className="classrooms-manager__danger" aria-label={`Удалить занятие ${row.id}`} disabled={blocked || Boolean(form || target)} onClick={() => { setTarget(row); setError(null); setNotice(null); }}>Удалить</button></div></td></tr>; })}</tbody></table></div>)}
   </section>;
 }

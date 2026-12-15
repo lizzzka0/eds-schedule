@@ -2,3 +2,23 @@
 .lesson-editor .classrooms-manager__table { min-width: 800px; }
 .lesson-editor input, .lesson-editor select { min-width: 0; max-width: 100%; }
 .lesson-editor button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+.lesson-week__toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+.lesson-week__toolbar label { flex: 1 1 12rem; }
+.lesson-week__toolbar [aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 2px; font-weight: 700; }
+.lesson-week__range { justify-content: space-between; }
+.lesson-week__hint { font-size: .95em; }
+.lesson-week__scroll { overflow-x: auto; max-width: 100%; }
+.lesson-week__table { width: 100%; border-collapse: collapse; min-width: 50rem; table-layout: fixed; }
+.lesson-week__table th, .lesson-week__table td { border: 1px solid currentColor; padding: .4rem; vertical-align: top; overflow-wrap: anywhere; }
+.lesson-week__table th { font-weight: 700; text-align: left; }
+.lesson-week__table th:first-child { width: 7.5rem; }
+.lesson-week__cell { display: grid; gap: .4rem; min-height: 4rem; align-content: start; }
+.lesson-week__table .lesson-week__card { display: grid; gap: .25rem; width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; border: 1px solid currentColor; border-radius: .45rem; padding: .55rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.lesson-week__table .lesson-week__card strong { font-weight: 700; }
+.lesson-week__table .lesson-week__card span, .lesson-week__table .lesson-week__card small { font-size: .9em; }
+.lesson-week__table .lesson-week__add { width: 100%; min-height: 2rem; border: 1px dashed currentColor; border-radius: .4rem; background: transparent; color: inherit; font: inherit; font-size: 1.2em; cursor: pointer; }
+.lesson-week__table button:hover:not(:disabled) { outline: 2px solid currentColor; outline-offset: -2px; }
+.lesson-week__table button:disabled { opacity: .65; cursor: not-allowed; }
+.lesson-week__form { border: 2px solid currentColor; scroll-margin-top: 1rem; }
+@media (max-width: 700px) { .lesson-week__toolbar { align-items: stretch; } .lesson-week__table { min-width: 44rem; } }
