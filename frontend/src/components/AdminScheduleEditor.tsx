@@ -5,6 +5,7 @@ import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule } from '..
 import type { AdminAcademicYear, AdminSemester, AdminAcademicWeek } from '../types/admin-academic-period';
 import type { AdminScheduleSummary, AdminScheduleDetail, AdminScheduleStatus, AdminLessonType } from '../types/admin-schedule';
 import { AppIcon } from './AppIcon';
+import { AdminLessonEditor } from './AdminLessonEditor';
 import './AdminScheduleEditor.css';
 
 const statuses: Record<AdminScheduleStatus, string> = { DRAFT: 'Черновик', PUBLISHED: 'Опубликовано', ARCHIVED: 'Архив' };
@@ -37,6 +38,8 @@ export function AdminScheduleEditor() {
   const [listFailed, setListFailed] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [editingLessons, setEditingLessons] = useState(false);
+  const [lessonBusy, setLessonBusy] = useState(false);
   const [expired, setExpired] = useState(false);
   const [periodError, setPeriodError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -101,15 +104,15 @@ export function AdminScheduleEditor() {
   const availableSemesters = semesters.filter((item) => String(item.academicYearId) === yearId).sort((a, b) => a.number - b.number);
   const availableWeeks = weeks.filter((item) => String(item.semesterId) === semesterId).sort((a, b) => a.startDate.localeCompare(b.startDate));
   const hasDraft = versions.some((item) => item.status === 'DRAFT');
-  const periodBlocked = periodLoading || periodFailed || saving || expired;
+  const periodBlocked = periodLoading || periodFailed || saving || lessonBusy || expired;
   const listBlocked = periodBlocked || listLoading || listFailed || !weekId;
 
-  function clearDetail() { setSelectedId(null); setDetail(null); setDetailError(null); setDetailLoading(false); }
+  function clearDetail() { setEditingLessons(false); setSelectedId(null); setDetail(null); setDetailError(null); setDetailLoading(false); }
   function changeWeek(value: string) {
     setWeekId(value); setVersions([]); setListError(null); setListFailed(false); setListLoading(Boolean(value)); setNotice(null); clearDetail();
   }
   function openVersion(id: number) {
-    setDetail(null); setDetailError(null); setDetailLoading(true); setSelectedId(id); setDetailRevision((value) => value + 1);
+    setEditingLessons(false); setDetail(null); setDetailError(null); setDetailLoading(true); setSelectedId(id); setDetailRevision((value) => value + 1);
   }
   function reloadPeriods() {
     setYearId(''); setSemesterId(''); changeWeek(''); setPeriodError(null); setPeriodLoading(true); setPeriodRevision((value) => value + 1);
@@ -136,7 +139,7 @@ export function AdminScheduleEditor() {
   return (
     <section className="classrooms-manager schedule-editor" aria-label="Редактор расписания">
       <header className="classrooms-manager__header"><div><h2>Редактор расписания</h2><p>Выберите учебную неделю, откройте версию или создайте пустой черновик.</p></div>
-        <button type="button" className="classrooms-manager__secondary" disabled={periodLoading || saving || expired} onClick={reloadPeriods}><AppIcon name="refresh" />Обновить периоды</button>
+        <button type="button" className="classrooms-manager__secondary" disabled={periodLoading || saving || lessonBusy || expired} onClick={reloadPeriods}><AppIcon name="refresh" />Обновить периоды</button>
       </header>
       {periodError && <p role="alert">{periodError}</p>}
       {periodLoading && <p role="status">Загрузка учебных периодов...</p>}
@@ -159,7 +162,7 @@ export function AdminScheduleEditor() {
           {hasDraft && <p className="classrooms-manager__hint">Черновик уже существует. Выберите его в списке.</p>}
           {versions.length === 0 ? <p>Версии расписания отсутствуют.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Таблица версий" tabIndex={0}>
             <table className="classrooms-manager__table"><thead><tr><th scope="col">Версия</th><th scope="col">Статус</th><th scope="col">Занятий</th><th scope="col">Действия</th></tr></thead><tbody>
-              {[...versions].sort((a, b) => b.version - a.version).map((item) => <tr key={item.id}><th scope="row">Версия {item.version}</th><td>{statuses[item.status]}</td><td>{item._count.lessons}</td><td><button type="button" className="classrooms-manager__secondary" aria-pressed={selectedId === item.id} aria-label={`Открыть версию ${item.version}`} disabled={saving || expired} onClick={() => openVersion(item.id)}>Открыть</button></td></tr>)}
+              {[...versions].sort((a, b) => b.version - a.version).map((item) => <tr key={item.id}><th scope="row">Версия {item.version}</th><td>{statuses[item.status]}</td><td>{item._count.lessons}</td><td><button type="button" className="classrooms-manager__secondary" aria-pressed={selectedId === item.id} aria-label={`Открыть версию ${item.version}`} disabled={saving || lessonBusy || expired} onClick={() => openVersion(item.id)}>Открыть</button></td></tr>)}
             </tbody></table></div>}
         </>}
       </section>}
@@ -168,8 +171,9 @@ export function AdminScheduleEditor() {
         {detailError && <p role="alert">{detailError}</p>}
         {detail && <>
           <h3>Версия {detail.version} — {statuses[detail.status]}</h3>
-          <p>{detail.status === 'DRAFT' ? 'Черновик не виден в публичном расписании. Управление занятиями будет подключено на следующем этапе.' : 'Историческая или опубликованная версия доступна только для просмотра.'}</p>
-          {detail.lessons.length === 0 ? <p>В этой версии пока нет занятий.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Таблица занятий" tabIndex={0}>
+          <p>{detail.status === 'DRAFT' ? 'Черновик не виден в публичном расписании.' : 'Историческая или опубликованная версия доступна только для просмотра.'}</p>
+          {detail.status === 'DRAFT' && <div className="classrooms-manager__actions"><button type="button" disabled={lessonBusy || expired} onClick={() => setEditingLessons((value) => !value)}>{editingLessons ? 'Закрыть управление занятиями' : 'Управлять занятиями'}</button></div>}
+          {detail.status === 'DRAFT' && editingLessons ? <AdminLessonEditor key={detail.id} scheduleId={detail.id} onBusyChange={setLessonBusy} onExpired={() => setExpired(true)} onChanged={() => { setListRevision((value) => value + 1); setDetailRevision((value) => value + 1); }} /> : detail.lessons.length === 0 ? <p>В этой версии пока нет занятий.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Таблица занятий" tabIndex={0}>
             <table className="classrooms-manager__table"><thead><tr><th scope="col">Дата</th><th scope="col">Время</th><th scope="col">Группа и курс</th><th scope="col">Дисциплина</th><th scope="col">Вид занятия</th><th scope="col">Преподаватель</th><th scope="col">Аудитория</th></tr></thead><tbody>
               {detail.lessons.map((lesson) => <tr key={lesson.id}><td>{dateLabel(lesson.lessonDate)}</td><td>{lesson.startTime.slice(11, 16)}–{lesson.endTime.slice(11, 16)}</td><td>{lesson.groupAcademicYear.studyGroup.name}{lesson.subgroup ? ` — ${lesson.subgroup.name}` : ''} ({lesson.groupAcademicYear.course} курс)</td><th scope="row">{lesson.discipline.name}</th><td>{lessonTypes[lesson.lessonType]}</td><td>{[lesson.teacher.lastName, lesson.teacher.firstName, lesson.teacher.middleName].filter(Boolean).join(' ')}</td><td>{lesson.classroom?.number ?? 'Не назначена'}</td></tr>)}
             </tbody></table></div>}

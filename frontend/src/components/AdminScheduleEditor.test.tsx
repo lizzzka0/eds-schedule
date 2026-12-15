@@ -5,6 +5,7 @@ import { ApiError } from '../api/client';
 import * as api from '../api/admin-schedules';
 import * as periodApi from '../api/admin-academic-periods';
 import type { AdminScheduleSummary, AdminScheduleLesson } from '../types/admin-schedule';
+vi.mock('./AdminLessonEditor', () => ({ AdminLessonEditor: () => <section aria-label="Управление занятиями" /> }));
 vi.mock('../api/admin-schedules', () => ({ fetchAdminSchedules: vi.fn(), fetchAdminSchedule: vi.fn(), createAdminSchedule: vi.fn() }));
 vi.mock('../api/admin-academic-periods', () => ({ fetchAdminYears: vi.fn(), fetchAdminSemesters: vi.fn(), fetchAdminWeeks: vi.fn() }));
 const mock = vi.mocked(api); const periods = vi.mocked(periodApi);
@@ -64,4 +65,7 @@ describe('AdminScheduleEditor', () => {
   it('FE-573: показывает ошибку загрузки детализации', async () => { mock.fetchAdminSchedules.mockResolvedValue([published]); mock.fetchAdminSchedule.mockRejectedValue(new ApiError(404, 'Missing')); await selectWeek(); await screen.findByRole('button', { name: 'Открыть версию 2' }); click('Открыть версию 2'); expect(await screen.findByRole('alert')).toHaveTextContent('Учебная неделя или версия не найдена'); expect(screen.queryByRole('region', { name: 'Таблица занятий' })).not.toBeInTheDocument(); });
 
   it('FE-574: позволяет повторно загрузить справочники периодов', async () => { periods.fetchAdminYears.mockRejectedValueOnce(new Error('offline')); render(<AdminScheduleEditor />); expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось выполнить операцию'); click('Обновить периоды'); await waitFor(() => expect(screen.getByLabelText('Учебный год')).toBeEnabled()); expect(screen.queryByRole('alert')).not.toBeInTheDocument(); });
+
+  it('FE-596: открывает управление занятиями черновика', async () => { mock.fetchAdminSchedules.mockResolvedValue([draft]); await selectWeek(); await screen.findByRole('button', { name: 'Открыть версию 3' }); click('Открыть версию 3'); await screen.findByRole('button', { name: 'Управлять занятиями' }); click('Управлять занятиями'); expect(screen.getByRole('region', { name: 'Управление занятиями' })).toBeInTheDocument(); click('Закрыть управление занятиями'); expect(screen.queryByRole('region', { name: 'Управление занятиями' })).not.toBeInTheDocument(); });
+  it('FE-597: не позволяет редактировать опубликованную версию', async () => { mock.fetchAdminSchedules.mockResolvedValue([published]); mock.fetchAdminSchedule.mockResolvedValue({ ...published, lessons: [lesson] }); await selectWeek(); await screen.findByRole('button', { name: 'Открыть версию 2' }); click('Открыть версию 2'); await screen.findByRole('region', { name: 'Таблица занятий' }); expect(screen.queryByRole('button', { name: 'Управлять занятиями' })).not.toBeInTheDocument(); });
 });

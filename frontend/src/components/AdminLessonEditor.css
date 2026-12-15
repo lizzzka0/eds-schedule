@@ -1,0 +1,4 @@
+.lesson-editor { display: grid; gap: 1rem; min-width: 0; }
+.lesson-editor .classrooms-manager__table { min-width: 800px; }
+.lesson-editor input, .lesson-editor select { min-width: 0; max-width: 100%; }
+.lesson-editor button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
