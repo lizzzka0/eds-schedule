@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import { fetchAdminYears, fetchAdminSemesters, fetchAdminWeeks } from '../api/admin-academic-periods';
-import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule, publishAdminSchedule, copyAdminSchedule } from '../api/admin-schedules';
+import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule, publishAdminSchedule, copyAdminSchedule, removeAdminDraft, clearAdminPastWeek } from '../api/admin-schedules';
+import { getTodayDate } from '../utils/date';
 import type { AdminAcademicYear, AdminSemester, AdminAcademicWeek } from '../types/admin-academic-period';
 import type { AdminScheduleSummary, AdminScheduleDetail, AdminScheduleStatus, AdminLessonType } from '../types/admin-schedule';
 import { AppIcon } from './AppIcon';
@@ -31,6 +32,7 @@ export function AdminScheduleEditor() {
   const [weekId, setWeekId] = useState('');
   const [sourceWeekId, setSourceWeekId] = useState('');
   const [versions, setVersions] = useState<AdminScheduleSummary[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<AdminScheduleDetail | null>(null);
   const [periodLoading, setPeriodLoading] = useState(true);
@@ -113,6 +115,11 @@ export function AdminScheduleEditor() {
   const availableWeeks = weeks.filter((item) => String(item.semesterId) === semesterId).sort((a, b) => a.startDate.localeCompare(b.startDate));
   const weekIndex = availableWeeks.findIndex((item) => String(item.id) === weekId);
   const hasDraft = versions.some((item) => item.status === 'DRAFT');
+  const draftVersion = versions.find((item) => item.status === 'DRAFT');
+  const archiveCount = versions.filter((item) => item.status === 'ARCHIVED').length;
+  const visibleVersions = versions.filter((item) => showHistory || item.status !== 'ARCHIVED');
+  const selectedWeek = availableWeeks[weekIndex];
+  const pastWeek = Boolean(selectedWeek && selectedWeek.endDate.slice(0, 10) < getTodayDate());
   const canCopy = !hasDraft && !versions.some((item) => item.status === 'PUBLISHED');
   const sourceWeeks = availableWeeks.filter((item) => String(item.id) !== weekId);
   const periodBlocked = periodLoading || periodFailed || saving || lessonBusy || expired;
@@ -121,7 +128,7 @@ export function AdminScheduleEditor() {
   function clearDetail() { setPreview(false); setSelectedId(null); setDetail(null); setDetailError(null); setDetailLoading(false); }
   function changeWeek(value: string) {
     autoOpenDraft.current = Boolean(value);
-    setSourceWeekId(''); setWeekId(value); setVersions([]); setListError(null); setListFailed(false); setListLoading(Boolean(value)); setNotice(null); clearDetail();
+    setShowHistory(false); setSourceWeekId(''); setWeekId(value); setVersions([]); setListError(null); setListFailed(false); setListLoading(Boolean(value)); setNotice(null); clearDetail();
   }
   function openVersion(id: number) {
     setPreview(false);
@@ -161,6 +168,27 @@ export function AdminScheduleEditor() {
       if (!mounted.current) return;
       if (cause instanceof ApiError && cause.status === 401) setExpired(true);
       setListError(cause instanceof ApiError && cause.status === 409 ? 'Копирование отклонено: проверьте опубликованные занятия исходной недели, границы дат и справочники. Обновите версии целевой недели.' : message(cause));
+    } finally { busy.current = false; if (mounted.current) setSaving(false); }
+  }
+
+  async function removeSchedule(kind: 'draft' | 'week') {
+    if (listBlocked || detailLoading || busy.current || (kind === 'draft' ? !draftVersion : !pastWeek || !versions.length)) return;
+    if (kind === 'week' && !selectedWeek) return;
+    const text = kind === 'draft'
+      ? 'Отменить черновик и удалить все его занятия? Действующая публикация сохранится.'
+      : `Безвозвратно удалить ВСЕ версии и занятия за неделю ${dateLabel(selectedWeek?.startDate ?? '')} – ${dateLabel(selectedWeek?.endDate ?? '')}? Справочники и учебная неделя сохранятся.`;
+    if (!window.confirm(text)) return;
+    busy.current = true; setSaving(true); setListError(null); setNotice(null);
+    try {
+      if (kind === 'draft' && draftVersion) await removeAdminDraft(draftVersion.id);
+      else if (kind === 'week') await clearAdminPastWeek(Number(weekId));
+      if (!mounted.current) return;
+      reloadVersions(); setShowHistory(false);
+      setNotice(kind === 'draft' ? 'Черновик удалён.' : 'Расписание недели удалено.');
+    } catch (cause) {
+      if (!mounted.current) return;
+      if (cause instanceof ApiError && cause.status === 401) setExpired(true);
+      setListError(cause instanceof ApiError && cause.status === 409 ? 'Удаление отклонено: проверьте статус версии, завершение недели и обновите список.' : message(cause));
     } finally { busy.current = false; if (mounted.current) setSaving(false); }
   }
 
@@ -213,9 +241,12 @@ export function AdminScheduleEditor() {
             <p className="classrooms-manager__hint">Копируются опубликованные занятия в новый черновик текущей недели. Исходное расписание не изменяется.</p>
           </div>}
           {hasDraft && <p className="classrooms-manager__hint">Черновик уже существует. Можно открыть его в списке.</p>}
-          {versions.length === 0 ? <p>Версии расписания отсутствуют.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Таблица версий" tabIndex={0}>
-            <table className="classrooms-manager__table"><thead><tr><th scope="col">Версия</th><th scope="col">Статус</th><th scope="col">Занятий</th><th scope="col">Действия</th></tr></thead><tbody>
-              {[...versions].sort((a, b) => b.version - a.version).map((item) => <tr key={item.id}><th scope="row">Версия {item.version}</th><td>{statuses[item.status]}</td><td>{item._count.lessons}</td><td><button type="button" className="classrooms-manager__secondary" aria-pressed={selectedId === item.id} aria-label={`Открыть версию ${item.version}`} disabled={saving || lessonBusy || expired} onClick={() => openVersion(item.id)}>Открыть</button></td></tr>)}
+          {draftVersion && <button type="button" className="classrooms-manager__danger" disabled={listBlocked || detailLoading} onClick={() => void removeSchedule('draft')}>Отменить черновик</button>}
+          {pastWeek && versions.length > 0 && <button type="button" className="classrooms-manager__danger" disabled={listBlocked || detailLoading} onClick={() => void removeSchedule('week')}>Удалить расписание недели</button>}
+          {archiveCount > 0 && <button type="button" className="classrooms-manager__secondary" aria-expanded={showHistory} disabled={periodBlocked} onClick={() => { if (showHistory && detail?.status === 'ARCHIVED') clearDetail(); setShowHistory(!showHistory); }}>{showHistory ? 'Скрыть историю версий' : 'Показать историю версий'} ({archiveCount})</button>}
+          {versions.length === 0 ? <p>Версии расписания отсутствуют.</p> : visibleVersions.length === 0 ? <p>Сохранились только архивные версии. Откройте историю.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Таблица версий" tabIndex={0}>
+            <table className="classrooms-manager__table"><thead><tr><th scope="col">Версия</th><th scope="col">Статус</th><th scope="col">Занятий</th><th scope="col">Дата публикации</th><th scope="col">Действия</th></tr></thead><tbody>
+              {[...visibleVersions].sort((a, b) => b.version - a.version).map((item) => <tr key={item.id}><th scope="row">Версия {item.version}</th><td>{statuses[item.status]}</td><td>{item._count.lessons}</td><td>{item.publishedAt ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Yekaterinburg' }).format(new Date(item.publishedAt)) : '—'}</td><td><button type="button" className="classrooms-manager__secondary" aria-pressed={selectedId === item.id} aria-label={`Открыть версию ${item.version}`} disabled={saving || lessonBusy || expired} onClick={() => openVersion(item.id)}>Открыть</button></td></tr>)}
             </tbody></table></div>}
         </>}
       </section>}

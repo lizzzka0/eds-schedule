@@ -27,3 +27,11 @@ export async function copyAdminSchedule(sourceWeekId: number, targetWeekId: numb
   const response = await apiAuthenticatedRequest(`${endpoint}/copy/${sourceWeekId}/${targetWeekId}`, { method: 'POST' });
   return (await response.json()) as AdminScheduleSummary;
 }
+
+export async function removeAdminDraft(id: number): Promise<void> {
+  await apiAuthenticatedRequest(`${endpoint}/${id}`, { method: 'DELETE' });
+}
+
+export async function clearAdminPastWeek(academicWeekId: number): Promise<void> {
+  await apiAuthenticatedRequest(`${endpoint}/week/${academicWeekId}`, { method: 'DELETE' });
+}

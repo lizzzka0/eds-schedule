@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule, publishAdminSchedule, copyAdminSchedule } from './admin-schedules';
+import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule, publishAdminSchedule, copyAdminSchedule, removeAdminDraft, clearAdminPastWeek } from './admin-schedules';
 const base = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const row = { id: 3, academicWeekId: 2, version: 1, status: 'DRAFT' };
 const mock = vi.fn<typeof fetch>();
@@ -28,5 +28,14 @@ describe('API редактора расписания', () => {
   it('FE-662: копирует между неделями авторизованным запросом', async () => {
     mock.mockResolvedValue(response(row, 201)); await expect(copyAdminSchedule(1, 2)).resolves.toEqual(row);
     expect(mock).toHaveBeenCalledWith(`${base}/api/admin/schedules/copy/1/2`, { method: 'POST', credentials: 'include' });
+  });
+
+  it('FE-667: удаляет выбранный черновик авторизованным запросом', async () => {
+    mock.mockResolvedValue(new Response(null, { status: 204 })); await expect(removeAdminDraft(3)).resolves.toBeUndefined();
+    expect(mock).toHaveBeenCalledWith(`${base}/api/admin/schedules/3`, { method: 'DELETE', credentials: 'include' });
+  });
+  it('FE-668: очищает прошлую неделю авторизованным запросом', async () => {
+    mock.mockResolvedValue(new Response(null, { status: 204 })); await expect(clearAdminPastWeek(2)).resolves.toBeUndefined();
+    expect(mock).toHaveBeenCalledWith(`${base}/api/admin/schedules/week/2`, { method: 'DELETE', credentials: 'include' });
   });
 });

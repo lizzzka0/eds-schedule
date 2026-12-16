@@ -6,3 +6,7 @@
 .schedule-editor__panel .classrooms-manager__table { min-width: 580px; }
 .schedule-editor select { max-width: 100%; min-width: 0; }
 .schedule-editor [aria-pressed="true"] { font-weight: 700; outline: 2px solid currentColor; outline-offset: 2px; }
+
+.schedule-editor__metadata { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin: 0; }
+.schedule-editor__metadata dt { font-weight: 600; }
+.schedule-editor__metadata dd { margin: .25rem 0 0; }

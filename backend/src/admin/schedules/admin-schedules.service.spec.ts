@@ -8,7 +8,7 @@ describe('AdminSchedulesService', () => {
   const row = { id: 3, academicWeekId: 2, version: 1, status: 'DRAFT', createdById: 7, _count: { lessons: 0 } };
   const detail = { ...row, lessons: [] };
   const dto = AdminScheduleDto.from({ academicWeekId: 2 });
-  const db = { academicWeek: { findUnique: jest.fn() }, schedule: { findMany: jest.fn(), findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn(), updateMany: jest.fn(), update: jest.fn(), findUniqueOrThrow: jest.fn() }, lesson: { findMany: jest.fn(), createMany: jest.fn() }, $transaction: jest.fn() };
+  const db = { academicWeek: { findUnique: jest.fn() }, schedule: { findMany: jest.fn(), findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn(), updateMany: jest.fn(), update: jest.fn(), findUniqueOrThrow: jest.fn(), delete: jest.fn(), deleteMany: jest.fn() }, lesson: { findMany: jest.fn(), createMany: jest.fn(), deleteMany: jest.fn() }, $transaction: jest.fn() };
   const service = new AdminSchedulesService(db as unknown as PrismaService);
   const error = (code: string) => new Prisma.PrismaClientKnownRequestError('test', { code, clientVersion: 'test' });
   beforeEach(() => {
@@ -107,5 +107,49 @@ describe('AdminSchedulesService', () => {
     expect(db.schedule.create).toHaveBeenCalledWith(expect.objectContaining({ data: { academicWeekId: 2, version: 5, status: 'DRAFT', createdById: 7 } }));
     expect(db.lesson.createMany).toHaveBeenCalledWith({ data: [{ scheduleId: 3, groupAcademicYearId: 1, subgroupId: null, teacherId: 1, disciplineId: 1, classroomId: null, lessonDate: new Date('2027-09-10'), startTime: lesson.startTime, endTime: lesson.endTime, lessonType: 'LECTURE' }] });
     expect(db.schedule.updateMany).not.toHaveBeenCalled(); expect(db.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  });
+
+  it('BE-557: не удаляет отсутствующий черновик', async () => {
+    db.schedule.findUnique.mockResolvedValue(null);
+    await expect(service.removeDraft(3)).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.lesson.deleteMany).not.toHaveBeenCalled();
+  });
+  it('BE-558: запрещает отменять опубликованную и архивную версии', async () => {
+    for (const status of ['PUBLISHED', 'ARCHIVED']) {
+      db.schedule.findUnique.mockResolvedValueOnce({ status });
+      await expect(service.removeDraft(3)).rejects.toBeInstanceOf(ConflictException);
+    }
+    expect(db.schedule.delete).not.toHaveBeenCalled(); expect(db.lesson.deleteMany).not.toHaveBeenCalled();
+  });
+  it('BE-559: удаляет только занятия и запись выбранного черновика в транзакции', async () => {
+    db.schedule.findUnique.mockResolvedValue({ status: 'DRAFT' });
+    await service.removeDraft(3);
+    expect(db.lesson.deleteMany).toHaveBeenCalledWith({ where: { scheduleId: 3 } });
+    expect(db.schedule.delete).toHaveBeenCalledWith({ where: { id: 3 } });
+    expect(db.lesson.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(db.schedule.delete.mock.invocationCallOrder[0]);
+    expect(db.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  });
+  it('BE-560: не очищает отсутствующую, текущую или будущую неделю', async () => {
+    const today = new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    db.academicWeek.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ endDate: new Date(today) }).mockResolvedValueOnce({ endDate: new Date('9999-12-31') });
+    await expect(service.clearPastWeek(2)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.clearPastWeek(2)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.clearPastWeek(2)).rejects.toBeInstanceOf(ConflictException);
+    expect(db.schedule.findMany).not.toHaveBeenCalled(); expect(db.lesson.deleteMany).not.toHaveBeenCalled();
+  });
+  it('BE-561: очищает все версии только завершившейся недели в транзакции', async () => {
+    db.academicWeek.findUnique.mockResolvedValue({ endDate: new Date('2000-09-07') });
+    db.schedule.findMany.mockResolvedValue([{ id: 3 }, { id: 4 }]);
+    await service.clearPastWeek(2);
+    expect(db.schedule.findMany).toHaveBeenCalledWith({ where: { academicWeekId: 2 }, select: { id: true } });
+    expect(db.lesson.deleteMany).toHaveBeenCalledWith({ where: { scheduleId: { in: [3, 4] } } });
+    expect(db.schedule.deleteMany).toHaveBeenCalledWith({ where: { academicWeekId: 2, id: { in: [3, 4] } } });
+    expect(db.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  });
+  it('BE-562: допускает пустую прошлую неделю и обрабатывает конфликт транзакции', async () => {
+    db.academicWeek.findUnique.mockResolvedValue({ endDate: new Date('2000-09-07') }); db.schedule.findMany.mockResolvedValue([]);
+    await service.clearPastWeek(2); expect(db.lesson.deleteMany).not.toHaveBeenCalled(); expect(db.schedule.deleteMany).not.toHaveBeenCalled();
+    db.$transaction.mockRejectedValueOnce(error('P2034'));
+    await expect(service.clearPastWeek(2)).rejects.toBeInstanceOf(ConflictException);
   });
 });

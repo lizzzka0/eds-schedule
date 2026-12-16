@@ -6,7 +6,7 @@ import * as api from '../api/admin-schedules';
 import * as periodApi from '../api/admin-academic-periods';
 import type { AdminScheduleSummary, AdminScheduleLesson } from '../types/admin-schedule';
 vi.mock('./AdminLessonEditor', () => ({ AdminLessonEditor: () => <section aria-label="Управление занятиями" /> }));
-vi.mock('../api/admin-schedules', () => ({ fetchAdminSchedules: vi.fn(), fetchAdminSchedule: vi.fn(), createAdminSchedule: vi.fn(), publishAdminSchedule: vi.fn(), copyAdminSchedule: vi.fn() }));
+vi.mock('../api/admin-schedules', () => ({ fetchAdminSchedules: vi.fn(), fetchAdminSchedule: vi.fn(), createAdminSchedule: vi.fn(), publishAdminSchedule: vi.fn(), copyAdminSchedule: vi.fn(), removeAdminDraft: vi.fn(), clearAdminPastWeek: vi.fn() }));
 vi.mock('../api/admin-academic-periods', () => ({ fetchAdminYears: vi.fn(), fetchAdminSemesters: vi.fn(), fetchAdminWeeks: vi.fn() }));
 const mock = vi.mocked(api); const periods = vi.mocked(periodApi);
 const year = { id: 1, name: '2027/2028', startDate: '2027-09-01', endDate: '2028-08-31' };
@@ -44,7 +44,7 @@ describe('AdminScheduleEditor', () => {
 
   it('FE-563: показывает отсутствие версий и разрешает создание', async () => { await selectWeek(); expect(await screen.findByText('Версии расписания отсутствуют.')).toBeInTheDocument(); expect(button('Создать черновик')).toBeEnabled(); expect(mock.fetchAdminSchedules).toHaveBeenCalledWith(3, expect.any(AbortSignal)); });
 
-  it('FE-564: сортирует опубликованные и архивные версии', async () => { mock.fetchAdminSchedules.mockResolvedValue([archived, published]); await selectWeek(); const table = await screen.findByRole('table'); expect(within(table).getAllByRole('rowheader').map((row) => row.textContent)).toEqual(['Версия 2', 'Версия 1']); expect(within(table).getByText('Опубликовано')).toBeInTheDocument(); expect(within(table).getByText('Архив')).toBeInTheDocument(); });
+  it('FE-564: сортирует опубликованные и архивные версии', async () => { mock.fetchAdminSchedules.mockResolvedValue([archived, published]); await selectWeek(); await screen.findByRole('button', { name: 'Показать историю версий (1)' }); click('Показать историю версий (1)'); const table = await screen.findByRole('table'); expect(within(table).getAllByRole('rowheader').map((row) => row.textContent)).toEqual(['Версия 2', 'Версия 1']); expect(within(table).getByText('Опубликовано')).toBeInTheDocument(); expect(within(table).getByText('Архив')).toBeInTheDocument(); });
 
   it('FE-565: предотвращает создание второго черновика', async () => { mock.fetchAdminSchedules.mockResolvedValue([draft]); await selectWeek(); expect(await screen.findByText('Черновик уже существует. Можно открыть его в списке.')).toBeInTheDocument(); expect(button('Создать черновик')).toBeDisabled(); click('Создать черновик'); expect(mock.createAdminSchedule).not.toHaveBeenCalled(); });
 
@@ -139,5 +139,56 @@ it('FE-616: переключает соседние недели в рамках
     expect(button('Копировать расписание')).toBeDisabled(); click('Копировать расписание'); expect(mock.copyAdminSchedule).toHaveBeenCalledTimes(1);
     await act(async () => { rejectCopy(new ApiError(409, 'Conflict')); });
     expect(await screen.findByRole('alert')).toHaveTextContent('Копирование отклонено'); expect(button('Копировать расписание')).toBeEnabled();
+  });
+
+  it('FE-669: скрывает архив по умолчанию и раскрывает историю с датой публикации', async () => {
+    mock.fetchAdminSchedules.mockResolvedValue([archived, published]); await selectWeek();
+    await screen.findByRole('button', { name: 'Показать историю версий (1)' });
+    expect(screen.queryByRole('button', { name: 'Открыть версию 1' })).not.toBeInTheDocument();
+    click('Показать историю версий (1)'); expect(button('Открыть версию 1')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Дата публикации' })).toBeInTheDocument();
+    click('Скрыть историю версий (1)'); expect(screen.queryByRole('button', { name: 'Открыть версию 1' })).not.toBeInTheDocument();
+  });
+  it('FE-670: не удаляет черновик при отказе от подтверждения', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    try {
+      mock.fetchAdminSchedules.mockResolvedValue([draft]); await selectWeek(); await screen.findByRole('region', { name: 'Управление занятиями' });
+      click('Отменить черновик'); expect(confirm).toHaveBeenCalledTimes(1); expect(mock.removeAdminDraft).not.toHaveBeenCalled();
+    } finally { confirm.mockRestore(); }
+  });
+  it('FE-671: удаляет черновик и сохраняет действующую публикацию в списке', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      mock.fetchAdminSchedules.mockResolvedValueOnce([draft, published]).mockResolvedValue([published]);
+      mock.removeAdminDraft.mockResolvedValue(undefined);
+      await selectWeek(); await screen.findByRole('region', { name: 'Управление занятиями' });
+      click('Отменить черновик'); expect(await screen.findByText('Черновик удалён.')).toBeInTheDocument();
+      await screen.findByRole('button', { name: 'Открыть версию 2' });
+      expect(mock.removeAdminDraft).toHaveBeenCalledWith(draft.id);
+      expect(screen.queryByRole('button', { name: 'Открыть версию 3' })).not.toBeInTheDocument();
+    } finally { confirm.mockRestore(); }
+  });
+  it('FE-672: очищает только выбранную завершившуюся неделю после подтверждения', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      periods.fetchAdminWeeks.mockResolvedValue([{ ...week, startDate: '2000-09-01', endDate: '2000-09-07' }, secondWeek]);
+      mock.fetchAdminSchedules.mockResolvedValueOnce([archived, published]).mockResolvedValue([]); mock.clearAdminPastWeek.mockResolvedValue(undefined);
+      await selectWeek(); await screen.findByRole('button', { name: 'Удалить расписание недели' }); click('Удалить расписание недели');
+      expect(await screen.findByText('Расписание недели удалено.')).toBeInTheDocument();
+      expect(await screen.findByText('Версии расписания отсутствуют.')).toBeInTheDocument();
+      expect(mock.clearAdminPastWeek).toHaveBeenCalledWith(3);
+    } finally { confirm.mockRestore(); }
+  });
+  it('FE-673: защищает будущую неделю и показывает отказ сервера при очистке прошлой', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      periods.fetchAdminWeeks.mockResolvedValue([{ ...week, startDate: '9998-09-01', endDate: '9998-09-07' }, { ...secondWeek, startDate: '2000-09-01', endDate: '2000-09-07' }]);
+      mock.fetchAdminSchedules.mockResolvedValue([published]); mock.clearAdminPastWeek.mockRejectedValue(new ApiError(409, 'Conflict'));
+      await selectWeek(); await screen.findByRole('button', { name: 'Открыть версию 2' });
+      expect(screen.queryByRole('button', { name: 'Удалить расписание недели' })).not.toBeInTheDocument();
+      await act(async () => { set('Учебная неделя', '4'); });
+      click('Удалить расписание недели'); expect(await screen.findByRole('alert')).toHaveTextContent('Удаление отклонено');
+      expect(mock.clearAdminPastWeek).toHaveBeenCalledWith(4);
+    } finally { confirm.mockRestore(); }
   });
 });

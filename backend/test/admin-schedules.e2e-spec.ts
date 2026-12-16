@@ -81,7 +81,7 @@ describe('AdminSchedules — интеграционное тестировани
     }
     throw new Error('Нет свободного идентификатора');
   }
-  function api(method: 'get' | 'post', path = endpoint) { return request(app.getHttpServer())[method](path).set('Cookie', cookie).set('Origin', origin); }
+  function api(method: 'get' | 'post' | 'delete', path = endpoint) { return request(app.getHttpServer())[method](path).set('Cookie', cookie).set('Origin', origin); }
   it('INT-229: защищает все маршруты от анонимного доступа', async () => { await request(app.getHttpServer()).get(`${endpoint}?academicWeekId=${weekId}`).expect(401); await request(app.getHttpServer()).get(`${endpoint}/${publishedId}`).expect(401); await request(app.getHttpServer()).post(endpoint).set('Origin', origin).send({ academicWeekId: weekId }).expect(401); });
 
   it('INT-230: защищает создание от CSRF', async () => { await request(app.getHttpServer()).post(endpoint).set('Cookie', cookie).send({ academicWeekId: weekId }).expect(403); await request(app.getHttpServer()).post(endpoint).set('Cookie', cookie).set('Origin', 'https://invalid.example').send({ academicWeekId: weekId }).expect(403); });
@@ -170,5 +170,69 @@ describe('AdminSchedules — интеграционное тестировани
     const results = await Promise.all([api('post', path), api('post', path)]);
     expect(results.map((item) => item.status).sort((a, b) => a - b)).toEqual([201, 409]);
     expect(await prisma.schedule.count({ where: { academicWeekId: emptyWeekId, status: 'DRAFT' } })).toBe(1);
+  });
+
+  it('INT-270: защищает удаление авторизацией, CSRF и проверкой идентификатора', async () => {
+    for (const path of [`${endpoint}/${publishedId}`, `${endpoint}/week/${weekId}`]) {
+      await request(app.getHttpServer()).delete(path).set('Origin', origin).expect(401);
+      await request(app.getHttpServer()).delete(path).set('Cookie', cookie).expect(403);
+    }
+    await api('delete', `${endpoint}/0`).expect(400); await api('delete', `${endpoint}/week/x`).expect(400);
+  });
+  it('INT-271: отменяет черновик с занятиями, сохраняя опубликованную и архивную версии', async () => {
+    const created = await api('post').send({ academicWeekId: weekId }).expect(201); const id = Number(created.body.id);
+    expect(await prisma.lesson.count({ where: { scheduleId: id } })).toBe(1);
+    await api('delete', `${endpoint}/${id}`).expect(204);
+    expect(await prisma.lesson.count({ where: { scheduleId: id } })).toBe(0);
+    expect(await prisma.schedule.findUnique({ where: { id } })).toBeNull();
+    expect((await prisma.schedule.findUniqueOrThrow({ where: { id: publishedId } })).status).toBe('PUBLISHED');
+    expect((await prisma.schedule.findUniqueOrThrow({ where: { id: archivedId } })).status).toBe('ARCHIVED');
+    await api('delete', `${endpoint}/${id}`).expect(404);
+  });
+  it('INT-272: не удаляет опубликованную, архивную версию или расписание будущей недели', async () => {
+    await api('delete', `${endpoint}/${publishedId}`).expect(409);
+    await api('delete', `${endpoint}/${archivedId}`).expect(409);
+    await api('delete', `${endpoint}/week/${weekId}`).expect(409);
+    expect(await prisma.schedule.count({ where: { academicWeekId: weekId } })).toBe(2);
+    expect(await prisma.lesson.count({ where: { scheduleId: publishedId } })).toBe(1);
+  });
+  it('INT-273: удаляет все версии и занятия прошлой недели, сохраняя периоды и справочники', async () => {
+    const existing = await prisma.academicYear.findMany();
+    let pastYear = 0;
+    for (let candidate = 2000; candidate < 2020; candidate++) {
+      const start = new Date(`${candidate}-09-01`); const finish = new Date(`${candidate + 1}-08-31`);
+      if (!existing.some((year) => (year.startDate <= finish && year.endDate >= start) || year.name === `${candidate}/${candidate + 1}`)) { pastYear = candidate; break; }
+    }
+    if (!pastYear) throw new Error('Нет свободного прошлого учебного года');
+    let y = 0; let s = 0; let w = 0; let g = 0;
+    const ids: number[] = [];
+    try {
+      y = (await prisma.academicYear.create({ data: { name: `${pastYear}/${pastYear + 1}`, startDate: new Date(`${pastYear}-09-01`), endDate: new Date(`${pastYear + 1}-08-31`) } })).id;
+      s = (await prisma.semester.create({ data: { academicYearId: y, number: 1, startDate: new Date(`${pastYear}-09-01`), endDate: new Date(`${pastYear + 1}-01-31`) } })).id;
+      w = (await prisma.academicWeek.create({ data: { semesterId: s, number: 1, startDate: new Date(`${pastYear}-09-01`), endDate: new Date(`${pastYear}-09-07`) } })).id;
+      g = (await prisma.groupAcademicYear.create({ data: { studyGroupId: groupId, academicYearId: y, course: 1 } })).id;
+      const stamp = new Date(`${pastYear}-08-31T00:00:00Z`);
+      for (const [index, status] of (['ARCHIVED', 'PUBLISHED', 'DRAFT'] as const).entries()) {
+        const id = (await prisma.schedule.create({ data: { academicWeekId: w, version: index + 1, status, createdAt: stamp, createdById: userId, publishedAt: status === 'DRAFT' ? null : stamp, publishedById: status === 'DRAFT' ? null : userId } })).id;
+        ids.push(id);
+        await prisma.lesson.create({ data: { scheduleId: id, groupAcademicYearId: g, teacherId, disciplineId, lessonDate: new Date(`${pastYear}-09-01`), startTime: new Date('1970-01-01T09:00:00Z'), endTime: new Date('1970-01-01T10:00:00Z'), lessonType: 'LECTURE' } });
+      }
+      await api('delete', `${endpoint}/week/${w}`).expect(204);
+      expect(await prisma.schedule.count({ where: { academicWeekId: w } })).toBe(0);
+      expect(await prisma.lesson.count({ where: { scheduleId: { in: ids } } })).toBe(0);
+      expect(await prisma.academicWeek.findUnique({ where: { id: w } })).not.toBeNull();
+      expect(await prisma.groupAcademicYear.findUnique({ where: { id: g } })).not.toBeNull();
+      expect(await prisma.teacher.findUnique({ where: { id: teacherId } })).not.toBeNull();
+      expect((await prisma.schedule.findUniqueOrThrow({ where: { id: publishedId } })).status).toBe('PUBLISHED');
+      const publicResponse = await request(app.getHttpServer()).get(`/api/lessons?academicWeekId=${w}`).expect(200);
+      expect(publicResponse.body).toEqual([]);
+      await api('delete', `${endpoint}/week/${w}`).expect(204);
+    } finally {
+      if (ids.length) { await prisma.lesson.deleteMany({ where: { scheduleId: { in: ids } } }); await prisma.schedule.deleteMany({ where: { id: { in: ids } } }); }
+      if (g) await prisma.groupAcademicYear.deleteMany({ where: { id: g } });
+      if (w) await prisma.academicWeek.deleteMany({ where: { id: w } });
+      if (s) await prisma.semester.deleteMany({ where: { id: s } });
+      if (y) await prisma.academicYear.deleteMany({ where: { id: y } });
+    }
   });
 });

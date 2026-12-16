@@ -69,6 +69,42 @@ export class AdminSchedulesService {
   }
 
   // Копирование только действующей публикации в свободную неделю того же семестра.
+  // Удаление черновика не затрагивает действующую публикацию.
+  public async removeDraft(id: number): Promise<void> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const draft = await tx.schedule.findUnique({ where: { id }, select: { status: true } });
+        if (!draft) throw new NotFoundException('Версия расписания не найдена');
+        if (draft.status !== 'DRAFT') throw new ConflictException('Отменить можно только черновик');
+        await tx.lesson.deleteMany({ where: { scheduleId: id } });
+        await tx.schedule.delete({ where: { id } });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2034', 'P2003', 'P2025'].includes(error.code)) throw new ConflictException('Данные изменились. Обновите расписание');
+      throw error;
+    }
+  }
+
+  // Дата окончания включительна; текущий день определяется по времени семинарии (UTC+5).
+  public async clearPastWeek(academicWeekId: number): Promise<void> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const week = await tx.academicWeek.findUnique({ where: { id: academicWeekId }, select: { endDate: true } });
+        if (!week) throw new NotFoundException('Учебная неделя не найдена');
+        const today = new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        if (week.endDate.toISOString().slice(0, 10) >= today) throw new ConflictException('Удалять расписание можно только за завершившуюся неделю');
+        const rows = await tx.schedule.findMany({ where: { academicWeekId }, select: { id: true } });
+        const ids = rows.map((row) => row.id);
+        if (!ids.length) return;
+        await tx.lesson.deleteMany({ where: { scheduleId: { in: ids } } });
+        await tx.schedule.deleteMany({ where: { academicWeekId, id: { in: ids } } });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2034', 'P2003', 'P2025'].includes(error.code)) throw new ConflictException('Данные изменились. Обновите расписание');
+      throw error;
+    }
+  }
+
   public async copyWeek(sourceWeekId: number, targetWeekId: number, userId: number): Promise<ScheduleSummary> {
     if (sourceWeekId === targetWeekId) throw new ConflictException('Выберите другую учебную неделю');
     try {

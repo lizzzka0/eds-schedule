@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, HttpStatus, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../auth/guards/auth.guard';
 import type { AuthenticatedRequest } from '../../auth/guards/auth.guard';
 import { CsrfGuard } from '../../auth/guards/csrf.guard';
@@ -21,6 +21,20 @@ export class AdminSchedulesController {
   @Header('Cache-Control', 'no-store')
   public async findOne(@Param('id') id: string): Promise<ScheduleDetail> {
     return this.service.findOne(AdminScheduleDto.parseId(id));
+  }
+
+  @Delete('week/:academicWeekId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Header('Cache-Control', 'no-store')
+  public async clearPastWeek(@Param('academicWeekId') academicWeekId: string): Promise<void> {
+    await this.service.clearPastWeek(AdminScheduleDto.parseId(academicWeekId));
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Header('Cache-Control', 'no-store')
+  public async removeDraft(@Param('id') id: string): Promise<void> {
+    await this.service.removeDraft(AdminScheduleDto.parseId(id));
   }
 
   @Post('copy/:sourceWeekId/:targetWeekId')
