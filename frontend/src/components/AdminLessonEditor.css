@@ -47,3 +47,11 @@
 .lesson-conflict-badge { display: block; font-weight: 700; text-decoration: underline; }
 .lesson-week__table .lesson-week__card--conflict { border: 3px double #b91c1c; }
 .lesson-conflict-row td:first-child { border-inline-start: 3px solid #b91c1c; }
+
+/* Ячейки конструктора и выбранный режим хорошо различимы в обеих темах. */
+.lesson-week__table .lesson-week__card { background: var(--color-accent-light); }
+.lesson-week__table .lesson-week__card:hover:not(:disabled),
+.lesson-week__table .lesson-week__add:hover:not(:disabled) { background: var(--color-surface-secondary); }
+.lesson-week__toolbar [aria-pressed="true"] { background: var(--color-primary); color: var(--color-surface); outline-color: var(--color-focus); }
+.lesson-week__table .lesson-week__card--conflict { border-color: var(--color-error); }
+.lesson-conflict-row td:first-child { border-inline-start-color: var(--color-error); }

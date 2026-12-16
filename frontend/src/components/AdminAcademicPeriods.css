@@ -2,7 +2,7 @@
 .academic-periods-manager { display: grid; gap: 1rem; min-width: 0; }
 .academic-periods-manager .academic-periods-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .academic-periods-manager .academic-periods-actions button,
-.academic-periods-manager > button { display: inline-flex; align-items: center; gap: .4rem; padding: .65rem .9rem; border: 1px solid currentColor; border-radius: .4rem; cursor: pointer; font: inherit; color: inherit; background: transparent; }
+.academic-periods-manager > button { display: inline-flex; align-items: center; gap: .4rem; padding: .65rem .9rem; border: 1px solid var(--color-primary); border-radius: .4rem; cursor: pointer; font: inherit; font-weight: 600; color: var(--color-surface); background: var(--color-primary); }
 .academic-periods-manager button:disabled { opacity: .65; cursor: not-allowed; }
 .academic-periods-manager label { display: grid; gap: .4rem; }
 .academic-periods-manager input, .academic-periods-manager select { max-width: 100%; min-width: 0; padding: .5rem; font: inherit; }
@@ -12,3 +12,12 @@
 .academic-periods-table table { min-width: 650px; }
 .academic-periods-table caption { text-align: left; padding: .5rem; font-weight: 600; }
 .academic-periods-message { padding: .7rem; border: 1px solid currentColor; border-radius: .4rem; }
+
+/* Явные состояния кнопок; не зависят от порядка подключения CSS. */
+.academic-periods-manager .academic-periods-actions button:hover:not(:disabled),
+.academic-periods-manager > button:hover:not(:disabled) { background: var(--color-primary-hover); }
+.academic-periods-manager .academic-periods-actions button.classrooms-manager__secondary { color: var(--color-primary); background: var(--color-surface); border-color: var(--color-accent-dark); }
+.academic-periods-manager .academic-periods-actions button.classrooms-manager__secondary:hover:not(:disabled) { background: var(--color-accent-light); }
+.academic-periods-manager .academic-periods-actions button.classrooms-manager__danger { color: var(--color-error); background: var(--color-surface); border-color: var(--color-error); }
+.academic-periods-manager .academic-periods-actions button.classrooms-manager__danger:hover:not(:disabled) { color: var(--color-surface); background: var(--color-error); }
+.academic-periods-manager button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }

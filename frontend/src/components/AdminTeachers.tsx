@@ -562,10 +562,6 @@ export function AdminTeachers() {
       <div className="classrooms-manager__header">
         <div>
           <h2 className="catalog-heading">
-            <AppIcon
-              name="teachers"
-              size={25}
-            />
 
             Преподаватели
           </h2>
@@ -611,10 +607,6 @@ export function AdminTeachers() {
       <div className="classrooms-manager__statistics">
         <div className="classrooms-manager__stat catalog-stat--total">
           <span>
-            <AppIcon
-              name="teachers"
-              size={23}
-            />
 
             Всего преподавателей
           </span>

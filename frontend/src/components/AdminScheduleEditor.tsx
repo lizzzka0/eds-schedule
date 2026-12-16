@@ -23,14 +23,13 @@ function message(cause: unknown): string {
 }
 function dateLabel(date: string): string { return date.slice(0, 10).split('-').reverse().join('.'); }
 
-export function AdminScheduleEditor() {
+export function AdminScheduleEditor({ archiveOnly = false, onInteractionLockChange }: { readonly archiveOnly?: boolean; readonly onInteractionLockChange?: (locked: boolean) => void } = {}) {
   const [years, setYears] = useState<AdminAcademicYear[]>([]);
   const [semesters, setSemesters] = useState<AdminSemester[]>([]);
   const [weeks, setWeeks] = useState<AdminAcademicWeek[]>([]);
   const [yearId, setYearId] = useState('');
   const [semesterId, setSemesterId] = useState('');
   const [weekId, setWeekId] = useState('');
-  const [sourceWeekId, setSourceWeekId] = useState('');
   const [versions, setVersions] = useState<AdminScheduleSummary[]>([]);
   const [showHistory, setShowHistory] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -44,6 +43,18 @@ export function AdminScheduleEditor() {
   const [preview, setPreview] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [lessonBusy, setLessonBusy] = useState(false);
+  const [lessonEditing, setLessonEditing] = useState(false);
+  const interactionLocked = saving || lessonBusy || lessonEditing;
+  useEffect(() => {
+    onInteractionLockChange?.(interactionLocked);
+    return () => onInteractionLockChange?.(false);
+  }, [interactionLocked, onInteractionLockChange]);
+  useEffect(() => {
+    if (!interactionLocked) return;
+    const preventLoss = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', preventLoss);
+    return () => window.removeEventListener('beforeunload', preventLoss);
+  }, [interactionLocked]);
   const [expired, setExpired] = useState(false);
   const [periodError, setPeriodError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -117,18 +128,19 @@ export function AdminScheduleEditor() {
   const hasDraft = versions.some((item) => item.status === 'DRAFT');
   const draftVersion = versions.find((item) => item.status === 'DRAFT');
   const archiveCount = versions.filter((item) => item.status === 'ARCHIVED').length;
-  const visibleVersions = versions.filter((item) => showHistory || item.status !== 'ARCHIVED');
   const selectedWeek = availableWeeks[weekIndex];
   const pastWeek = Boolean(selectedWeek && selectedWeek.endDate.slice(0, 10) < getTodayDate());
-  const canCopy = !hasDraft && !versions.some((item) => item.status === 'PUBLISHED');
-  const sourceWeeks = availableWeeks.filter((item) => String(item.id) !== weekId);
-  const periodBlocked = periodLoading || periodFailed || saving || lessonBusy || expired;
+  const visibleVersions = versions.filter((item) => archiveOnly ? item.status === 'ARCHIVED' || (pastWeek && item.status === 'PUBLISHED') : showHistory || item.status !== 'ARCHIVED');
+  const publishedVersion = versions.find((item) => item.status === 'PUBLISHED');
+  const nextWeek = weekIndex >= 0 ? availableWeeks[weekIndex + 1] : undefined;
+  const canCopy = !archiveOnly && Boolean(publishedVersion && publishedVersion._count.lessons > 0 && nextWeek);
+  const periodBlocked = periodLoading || periodFailed || interactionLocked || expired;
   const listBlocked = periodBlocked || listLoading || listFailed || !weekId;
 
   function clearDetail() { setPreview(false); setSelectedId(null); setDetail(null); setDetailError(null); setDetailLoading(false); }
   function changeWeek(value: string) {
-    autoOpenDraft.current = Boolean(value);
-    setShowHistory(false); setSourceWeekId(''); setWeekId(value); setVersions([]); setListError(null); setListFailed(false); setListLoading(Boolean(value)); setNotice(null); clearDetail();
+    autoOpenDraft.current = !archiveOnly && Boolean(value);
+    setShowHistory(false); setWeekId(value); setVersions([]); setListError(null); setListFailed(false); setListLoading(Boolean(value)); setNotice(null); clearDetail();
   }
   function openVersion(id: number) {
     setPreview(false);
@@ -138,10 +150,10 @@ export function AdminScheduleEditor() {
     setYearId(''); setSemesterId(''); changeWeek(''); setPeriodError(null); setPeriodLoading(true); setPeriodRevision((value) => value + 1);
   }
   function reloadVersions() {
-    autoOpenDraft.current = true; setVersions([]); setListError(null); setListLoading(true); setNotice(null); clearDetail(); setListRevision((value) => value + 1);
+    autoOpenDraft.current = !archiveOnly; setVersions([]); setListError(null); setListLoading(true); setNotice(null); clearDetail(); setListRevision((value) => value + 1);
   }
   async function createDraft() {
-    if (listBlocked || hasDraft || busy.current) return;
+    if (archiveOnly || listBlocked || hasDraft || busy.current) return;
     busy.current = true; setSaving(true); setListError(null); setNotice(null);
     try {
       const row = await createAdminSchedule(Number(weekId));
@@ -157,22 +169,26 @@ export function AdminScheduleEditor() {
   }
 
   async function copyWeek() {
-    if (listBlocked || !canCopy || !sourceWeeks.some((item) => String(item.id) === sourceWeekId) || busy.current) return;
+    if (listBlocked || !canCopy || !nextWeek || !selectedWeek || busy.current) return;
+    const source = selectedWeek;
+    const target = nextWeek;
+    if (!window.confirm(`Скопировать опубликованное расписание недели №${source.number} на неделю №${target.number} (${dateLabel(target.startDate)} – ${dateLabel(target.endDate)})? Будет создан черновик, исходное расписание сохранится.`)) return;
     busy.current = true; setSaving(true); setListError(null); setNotice(null);
     try {
-      const row = await copyAdminSchedule(Number(sourceWeekId), Number(weekId));
+      const row = await copyAdminSchedule(source.id, target.id);
       if (!mounted.current) return;
-      setVersions((previous) => [row, ...previous.filter((item) => item.id !== row.id)]);
-      setSourceWeekId(''); setNotice('Расписание скопировано в черновик.'); openVersion(row.id);
+      changeWeek(String(target.id));
+      setNotice('Расписание скопировано в черновик следующей недели.');
+      openVersion(row.id);
     } catch (cause) {
       if (!mounted.current) return;
       if (cause instanceof ApiError && cause.status === 401) setExpired(true);
-      setListError(cause instanceof ApiError && cause.status === 409 ? 'Копирование отклонено: проверьте опубликованные занятия исходной недели, границы дат и справочники. Обновите версии целевой недели.' : message(cause));
+      setListError(cause instanceof ApiError && cause.status === 409 ? 'Копирование отклонено: следующая неделя может быть занята, либо занятия не подходят по датам или справочникам. Исходное расписание не изменено.' : message(cause));
     } finally { busy.current = false; if (mounted.current) setSaving(false); }
   }
 
   async function removeSchedule(kind: 'draft' | 'week') {
-    if (listBlocked || detailLoading || busy.current || (kind === 'draft' ? !draftVersion : !pastWeek || !versions.length)) return;
+    if (listBlocked || detailLoading || busy.current || (kind === 'draft' ? archiveOnly || !draftVersion : !pastWeek || !versions.length)) return;
     if (kind === 'week' && !selectedWeek) return;
     const text = kind === 'draft'
       ? 'Отменить черновик и удалить все его занятия? Действующая публикация сохранится.'
@@ -193,7 +209,7 @@ export function AdminScheduleEditor() {
   }
 
   async function publish() {
-    if (!detail || detail.status !== 'DRAFT' || saving || lessonBusy || busy.current) return;
+    if (archiveOnly || !detail || detail.status !== 'DRAFT' || interactionLocked || expired || busy.current) return;
     if (!window.confirm('Опубликовать расписание всей недели? Оно станет доступно студентам и преподавателям.')) return;
     busy.current = true; setSaving(true); setPublishing(true); setPreview(true); setDetailError(null);
     try {
@@ -209,9 +225,9 @@ export function AdminScheduleEditor() {
   }
 
   return (
-    <section className="classrooms-manager schedule-editor" aria-label="Редактор расписания">
-      <header className="classrooms-manager__header"><div><h2>Редактор расписания</h2><p>Выберите учебную неделю, составьте расписание и опубликуйте его.</p></div>
-        <button type="button" className="classrooms-manager__secondary" disabled={periodLoading || saving || lessonBusy || expired} onClick={reloadPeriods}><AppIcon name="refresh" />Обновить периоды</button>
+    <section className="classrooms-manager schedule-editor" aria-label={archiveOnly ? 'Архив расписаний' : 'Редактор расписания'}>
+      <header className="classrooms-manager__header"><div><h2>{archiveOnly ? 'Архив расписаний' : 'Редактор расписания'}</h2><p>{archiveOnly ? 'Выберите неделю: здесь доступны предыдущие версии и публикации завершившихся недель.' : 'Выберите учебную неделю, составьте расписание и опубликуйте его.'}</p></div>
+        <button type="button" className="classrooms-manager__secondary" disabled={periodLoading || interactionLocked || expired} onClick={reloadPeriods}><AppIcon name="refresh" />Обновить периоды</button>
       </header>
       {periodError && <p role="alert">{periodError}</p>}
       {periodLoading && <p role="status">Загрузка учебных периодов...</p>}
@@ -228,25 +244,28 @@ export function AdminScheduleEditor() {
         <button type="button" className="classrooms-manager__secondary" disabled={periodBlocked || weekIndex < 0 || weekIndex >= availableWeeks.length - 1} onClick={() => changeWeek(String(availableWeeks[weekIndex + 1].id))}>Следующая неделя</button>
       </div>}
       {weekId && <section className="schedule-editor__panel" aria-label="Версии расписания">
-        <h3>Версии расписания</h3>
+        <h3>{archiveOnly ? 'Архивные расписания' : 'Версии расписания'}</h3>
         <div className="classrooms-manager__actions">
-          <button type="button" disabled={listBlocked || hasDraft} onClick={() => void createDraft()}><AppIcon name="add" />{saving ? (publishing ? 'Выполнение...' : 'Создание...') : versions.some((item) => item.status === 'PUBLISHED') && !hasDraft ? 'Внести изменения' : 'Создать черновик'}</button>
+          {!archiveOnly && <button type="button" disabled={listBlocked || hasDraft} onClick={() => void createDraft()}><AppIcon name={versions.some((item) => item.status === 'PUBLISHED') && !hasDraft ? 'edit' : 'add'} />{saving ? (publishing ? 'Выполнение...' : 'Создание...') : versions.some((item) => item.status === 'PUBLISHED') && !hasDraft ? 'Внести изменения' : 'Создать черновик'}</button>}
           <button type="button" className="classrooms-manager__secondary" disabled={periodBlocked || listLoading} onClick={reloadVersions}><AppIcon name="refresh" />Обновить версии</button>
         </div>
         {listError && <p role="alert">{listError}</p>}{notice && <p role="status">{notice}</p>}
         {listLoading ? <p role="status">Загрузка версий...</p> : !listFailed && <>
-          {canCopy && sourceWeeks.length > 0 && <div className="classrooms-manager__filters">
-            <label>Копировать из недели<select value={sourceWeekId} disabled={listBlocked} onChange={(event) => setSourceWeekId(event.target.value)}><option value="">Выберите исходную неделю</option>{sourceWeeks.map((item) => <option key={item.id} value={item.id}>Неделя {item.number}: {dateLabel(item.startDate)} – {dateLabel(item.endDate)}</option>)}</select></label>
-            <button type="button" className="classrooms-manager__secondary" disabled={listBlocked || !sourceWeekId} onClick={() => void copyWeek()}>Копировать расписание</button>
-            <p className="classrooms-manager__hint">Копируются опубликованные занятия в новый черновик текущей недели. Исходное расписание не изменяется.</p>
+          {!archiveOnly && publishedVersion && <div className="schedule-editor__panel" aria-label="Копирование на следующую неделю">
+            <div className="classrooms-manager__actions">
+              <button type="button" className="classrooms-manager__secondary" disabled={listBlocked || !canCopy} onClick={() => void copyWeek()}><AppIcon name="copy" />Копировать на следующую неделю</button>
+            </div>
+            <p className="classrooms-manager__hint">{!nextWeek ? 'Следующей учебной недели в этом семестре нет. Добавьте её в учебных периодах, если семестр ещё продолжается.' : publishedVersion._count.lessons === 0 ? 'В опубликованном расписании нет занятий.' : `Следующая неделя: №${nextWeek.number}, ${dateLabel(nextWeek.startDate)} – ${dateLabel(nextWeek.endDate)}. Будет создан черновик на основе действующей публикации без перезаписи существующего расписания.`}</p>
           </div>}
-          {hasDraft && <p className="classrooms-manager__hint">Черновик уже существует. Можно открыть его в списке.</p>}
-          {draftVersion && <button type="button" className="classrooms-manager__danger" disabled={listBlocked || detailLoading} onClick={() => void removeSchedule('draft')}>Отменить черновик</button>}
-          {pastWeek && versions.length > 0 && <button type="button" className="classrooms-manager__danger" disabled={listBlocked || detailLoading} onClick={() => void removeSchedule('week')}>Удалить расписание недели</button>}
-          {archiveCount > 0 && <button type="button" className="classrooms-manager__secondary" aria-expanded={showHistory} disabled={periodBlocked} onClick={() => { if (showHistory && detail?.status === 'ARCHIVED') clearDetail(); setShowHistory(!showHistory); }}>{showHistory ? 'Скрыть историю версий' : 'Показать историю версий'} ({archiveCount})</button>}
-          {versions.length === 0 ? <p>Версии расписания отсутствуют.</p> : visibleVersions.length === 0 ? <p>Сохранились только архивные версии. Откройте историю.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Таблица версий" tabIndex={0}>
+          {!archiveOnly && !publishedVersion && <p className="classrooms-manager__hint">Для копирования на следующую неделю сначала опубликуйте расписание.</p>}
+          {!archiveOnly && hasDraft && <p className="classrooms-manager__hint">Черновик уже существует. Можно открыть его в списке.</p>}
+          {!archiveOnly && draftVersion && <button type="button" className="classrooms-manager__danger" disabled={listBlocked || detailLoading} onClick={() => void removeSchedule('draft')}><AppIcon name="cancel" />Отменить черновик</button>}
+          {pastWeek && versions.length > 0 && <button type="button" className="classrooms-manager__danger" disabled={listBlocked || detailLoading} onClick={() => void removeSchedule('week')}><AppIcon name="delete" />Удалить расписание недели</button>}
+          {!archiveOnly && <button type="button" className="classrooms-manager__secondary" aria-expanded={showHistory} disabled={listBlocked || archiveCount === 0} onClick={() => { if (showHistory && detail?.status === 'ARCHIVED') clearDetail(); setShowHistory(!showHistory); }}><AppIcon name="archive" />{showHistory ? 'Скрыть историю версий' : 'Показать историю версий'} ({archiveCount})</button>}
+          {!archiveOnly && archiveCount === 0 && <p className="classrooms-manager__hint">История появится после повторной публикации расписания этой недели.</p>}
+          {archiveOnly && visibleVersions.length === 0 ? <p>Архивные расписания отсутствуют.</p> : versions.length === 0 ? <p>Версии расписания отсутствуют.</p> : visibleVersions.length === 0 ? <p>Сохранились только архивные версии. Откройте историю.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Таблица версий" tabIndex={0}>
             <table className="classrooms-manager__table"><thead><tr><th scope="col">Версия</th><th scope="col">Статус</th><th scope="col">Занятий</th><th scope="col">Дата публикации</th><th scope="col">Действия</th></tr></thead><tbody>
-              {[...visibleVersions].sort((a, b) => b.version - a.version).map((item) => <tr key={item.id}><th scope="row">Версия {item.version}</th><td>{statuses[item.status]}</td><td>{item._count.lessons}</td><td>{item.publishedAt ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Yekaterinburg' }).format(new Date(item.publishedAt)) : '—'}</td><td><button type="button" className="classrooms-manager__secondary" aria-pressed={selectedId === item.id} aria-label={`Открыть версию ${item.version}`} disabled={saving || lessonBusy || expired} onClick={() => openVersion(item.id)}>Открыть</button></td></tr>)}
+              {[...visibleVersions].sort((a, b) => b.version - a.version).map((item) => <tr key={item.id}><th scope="row">Версия {item.version}</th><td>{statuses[item.status]}</td><td>{item._count.lessons}</td><td>{item.publishedAt ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Yekaterinburg' }).format(new Date(item.publishedAt)) : '—'}</td><td><button type="button" className="classrooms-manager__secondary" aria-pressed={selectedId === item.id} aria-label={`Открыть версию ${item.version}`} disabled={interactionLocked || expired} onClick={() => openVersion(item.id)}>Открыть</button></td></tr>)}
             </tbody></table></div>}
         </>}
       </section>}
@@ -256,8 +275,9 @@ export function AdminScheduleEditor() {
         {detail && <>
           <h3>Версия {detail.version} — {statuses[detail.status]}</h3>
           <p>{detail.status === 'DRAFT' ? 'Черновик не виден в публичном расписании.' : 'Историческая или опубликованная версия доступна только для просмотра.'}</p>
-          {detail.status === 'DRAFT' && <div className="classrooms-manager__actions"><button type="button" className="classrooms-manager__secondary" disabled={saving || lessonBusy || expired} onClick={() => setPreview(!preview)}>{preview ? 'Вернуться к редактированию' : 'Предпросмотр'}</button><button type="button" disabled={saving || lessonBusy || expired || detail.lessons.length === 0} onClick={() => void publish()}>{publishing ? 'Публикация...' : 'Опубликовать'}</button></div>}
-          {detail.status === 'DRAFT' && !preview ? <AdminLessonEditor key={detail.id} scheduleId={detail.id} onBusyChange={setLessonBusy} onExpired={() => setExpired(true)} onChanged={() => { setListRevision((value) => value + 1); setDetailRevision((value) => value + 1); }} /> : detail.lessons.length === 0 ? <p>В этой версии пока нет занятий.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Таблица занятий" tabIndex={0}>
+          {!archiveOnly && lessonEditing && <p className="classrooms-manager__hint" role="status">Сохраните занятие или завершите текущую операцию, чтобы сменить неделю, открыть другую версию или опубликовать расписание.</p>}
+          {!archiveOnly && detail.status === 'DRAFT' && <div className="classrooms-manager__actions"><button type="button" className="classrooms-manager__secondary" disabled={interactionLocked || expired} onClick={() => setPreview(!preview)}><AppIcon name={preview ? 'edit' : 'show'} />{preview ? 'Вернуться к редактированию' : 'Предпросмотр'}</button><button type="button" disabled={interactionLocked || expired || detail.lessons.length === 0} onClick={() => void publish()}><AppIcon name="check" />{publishing ? 'Публикация...' : 'Опубликовать'}</button></div>}
+          {!archiveOnly && detail.status === 'DRAFT' && !preview ? <AdminLessonEditor key={detail.id} scheduleId={detail.id} onBusyChange={setLessonBusy} onEditingChange={setLessonEditing} onExpired={() => setExpired(true)} onChanged={() => { setListRevision((value) => value + 1); setDetailRevision((value) => value + 1); }} /> : detail.lessons.length === 0 ? <p>В этой версии пока нет занятий.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Таблица занятий" tabIndex={0}>
             <table className="classrooms-manager__table"><thead><tr><th scope="col">Дата</th><th scope="col">Время</th><th scope="col">Группа и курс</th><th scope="col">Дисциплина</th><th scope="col">Вид занятия</th><th scope="col">Преподаватель</th><th scope="col">Аудитория</th></tr></thead><tbody>
               {detail.lessons.map((lesson) => <tr key={lesson.id}><td>{dateLabel(lesson.lessonDate)}</td><td>{lesson.startTime.slice(11, 16)}–{lesson.endTime.slice(11, 16)}</td><td>{lesson.groupAcademicYear.studyGroup.name}{lesson.subgroup ? ` — ${lesson.subgroup.name}` : ''} ({lesson.groupAcademicYear.course} курс)</td><th scope="row">{lesson.discipline.name}</th><td>{lessonTypes[lesson.lessonType]}</td><td>{[lesson.teacher.lastName, lesson.teacher.firstName, lesson.teacher.middleName].filter(Boolean).join(' ')}</td><td>{lesson.classroom?.number ?? 'Не назначена'}</td></tr>)}
             </tbody></table></div>}

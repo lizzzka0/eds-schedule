@@ -112,11 +112,6 @@ function App() {
             </div>
 
             <p className="site-header__subtitle">
-              <AppIcon
-                name="schedule"
-                size={21}
-              />
-
               Электронное расписание
             </p>
           </div>

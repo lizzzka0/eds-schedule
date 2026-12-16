@@ -166,6 +166,8 @@ export function AdminDashboard({
   const [activeSection, setActiveSection] =
     useState<AdminSection>('dashboard');
 
+  const [scheduleLocked, setScheduleLocked] = useState(false);
+
   const [activeCatalog, setActiveCatalog] =
     useState<AdminCatalog>('classrooms');
 
@@ -199,10 +201,6 @@ export function AdminDashboard({
             <h2>{user.fullName}</h2>
 
             <p className="admin-sidebar__role">
-              <AppIcon
-                name="settings"
-                size={15}
-              />
               Администратор
             </p>
 
@@ -232,7 +230,7 @@ export function AdminDashboard({
                   ? 'true'
                   : undefined
               }
-              disabled={isSigningOut}
+              disabled={isSigningOut || scheduleLocked}
               onClick={() =>
                 setActiveSection(section.id)
               }
@@ -255,6 +253,8 @@ export function AdminDashboard({
           <a
             href="/"
             className="admin-sidebar__back"
+            aria-disabled={scheduleLocked || undefined}
+            onClick={(event) => { if (scheduleLocked) event.preventDefault(); }}
           >
             <AppIcon
               name="back"
@@ -269,7 +269,7 @@ export function AdminDashboard({
           <button
             type="button"
             className="admin-sidebar__logout"
-            disabled={isSigningOut}
+            disabled={isSigningOut || scheduleLocked}
             onClick={() => {
               void onSignOut();
             }}
@@ -318,12 +318,7 @@ export function AdminDashboard({
         <div className="admin-workspace__heading">
           <div className="admin-workspace__title">
 
-            <div className="admin-workspace__icon">
-              <AppIcon
-                name={currentSection.icon}
-                size={28}
-              />
-            </div>
+
 
             <h1 id="admin-section-heading">
               {activeSection === 'dashboard'
@@ -345,10 +340,6 @@ export function AdminDashboard({
           <>
             <div className="admin-welcome">
               <div className="admin-welcome__heading">
-                <AppIcon
-                  name="user"
-                  size={26}
-                />
 
                 <h2>
                   Добро пожаловать!
@@ -407,11 +398,11 @@ export function AdminDashboard({
               ))}
             </div>
           </>
-        ) : activeSection === 'schedule' ? (
+        ) : (activeSection === 'schedule' || activeSection === 'archive') ? (
           <>
-            <AdminScheduleEditor />
+            <AdminScheduleEditor key={activeSection} archiveOnly={activeSection === 'archive'} onInteractionLockChange={setScheduleLocked} />
             <div className="admin-workspace__footer">
-              <button type="button" className="admin-return-button" disabled={isSigningOut} onClick={() => setActiveSection('dashboard')}>
+              <button type="button" className="admin-return-button" disabled={isSigningOut || scheduleLocked} onClick={() => setActiveSection('dashboard')}>
                 <AppIcon name="back" size={18} /> Вернуться на главную
               </button>
             </div>
@@ -420,7 +411,7 @@ export function AdminDashboard({
           <>
             <AdminAcademicPeriods />
             <div className="admin-workspace__footer">
-              <button type="button" className="admin-return-button" disabled={isSigningOut} onClick={() => setActiveSection('dashboard')}>
+              <button type="button" className="admin-return-button" disabled={isSigningOut || scheduleLocked} onClick={() => setActiveSection('dashboard')}>
                 <AppIcon name="back" size={18} /> Вернуться на главную
               </button>
             </div>
@@ -517,48 +508,7 @@ export function AdminDashboard({
               </button>
             </div>
           </>
-        ) : (
-
-          /* Разделы в разработке */
-
-          <section className="admin-placeholder">
-            <div className="admin-placeholder__icon">
-              <AppIcon
-                name={currentSection.icon}
-                size={38}
-                strokeWidth={1.5}
-              />
-            </div>
-
-            <h2>
-              Раздел находится в разработке
-            </h2>
-
-            <p>
-              Функциональность данного раздела
-              будет доступна после подключения
-              соответствующих серверных операций.
-            </p>
-
-            <button
-              type="button"
-              className="admin-return-button"
-              disabled={isSigningOut}
-              onClick={() =>
-                setActiveSection('dashboard')
-              }
-            >
-              <AppIcon
-                name="back"
-                size={18}
-              />
-
-              <span>
-                Вернуться на главную
-              </span>
-            </button>
-          </section>
-        )}
+        ) : null}
       </section>
     </div>
   );

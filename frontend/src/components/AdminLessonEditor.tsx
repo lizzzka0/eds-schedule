@@ -18,7 +18,7 @@ const types: Record<AdminLessonType, string> = { LECTURE: 'Лекция', SEMINA
 const time = (value: string) => value.slice(11, 16);
 const date = (value: string) => value.slice(0, 10);
 const teacherName = (row: AdminLessonContext['teachers'][number]) => [row.lastName, row.firstName, row.middleName].filter(Boolean).join(' ');
-interface Props { scheduleId: number; onChanged: () => void; onBusyChange: (busy: boolean) => void; onExpired: () => void }
+interface Props { scheduleId: number; onChanged: () => void; onBusyChange: (busy: boolean) => void; onExpired: () => void; onEditingChange?: (editing: boolean) => void }
 interface Form { id: number | null; group: string; subgroup: string; teacher: string; discipline: string; classroom: string; day: string; start: string; end: string; type: AdminLessonType }
 function errorMessage(cause: unknown) {
   if (cause instanceof ApiError) {
@@ -30,7 +30,7 @@ function errorMessage(cause: unknown) {
   }
   return 'Не удалось выполнить операцию. Проверьте подключение.';
 }
-export function AdminLessonEditor({ scheduleId, onChanged, onBusyChange, onExpired }: Props) {
+export function AdminLessonEditor({ scheduleId, onChanged, onBusyChange, onExpired, onEditingChange }: Props) {
   const [context, setContext] = useState<AdminLessonContext | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [target, setTarget] = useState<AdminEditableLesson | null>(null);
@@ -52,6 +52,11 @@ export function AdminLessonEditor({ scheduleId, onChanged, onBusyChange, onExpir
   const [roomSearch, setRoomSearch] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
   const formOpen = form !== null;
+  const editing = Boolean(form || target);
+  useEffect(() => {
+    onEditingChange?.(editing);
+    return () => onEditingChange?.(false);
+  }, [editing, onEditingChange]);
   useEffect(() => { if (formOpen) formRef.current?.querySelector<HTMLInputElement>('input[type="date"]')?.focus(); }, [formOpen]);
   const busy = useRef(false);
   const mounted = useRef(false);

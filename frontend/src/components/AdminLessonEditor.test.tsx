@@ -68,4 +68,11 @@ it('FE-645: показывает отсутствие конфликтов в ч
   it('FE-654: сохранённый лимит принадлежит только выбранной группе', async () => { localStorage.setItem(LIMIT_KEY, JSON.stringify({ '6:30': 4 })); mock.fetchAdminLessonContext.mockResolvedValue({ ...context, disciplines: [...context.disciplines, { id: 30, name: 'Логика', isActive: true }] }); await gridReady(); click('Нагрузка по дисциплинам'); expect(screen.queryByLabelText('Лимит: Логика')).not.toBeInTheDocument(); set('Группа в расписании', '6'); expect(screen.getByLabelText('Лимит: Логика')).toHaveValue(4); });
   it('FE-655: удаление лимита скрывает дисциплину без занятий, но не назначенную дисциплину', async () => { localStorage.setItem(LIMIT_KEY, JSON.stringify({ '1:30': 4, '1:3': 2 })); mock.fetchAdminLessonContext.mockResolvedValue({ ...context, disciplines: [...context.disciplines, { id: 30, name: 'Логика', isActive: true }] }); await gridReady(); click('Нагрузка по дисциплинам'); set('Лимит: Логика', ''); expect(screen.queryByLabelText('Лимит: Логика')).not.toBeInTheDocument(); set('Лимит: Богословие', ''); expect(screen.getByLabelText('Лимит: Богословие')).toBeInTheDocument(); });
   it('FE-656: общий просмотр показывает назначенные дисциплины без редактирования лимитов', async () => { localStorage.setItem(LIMIT_KEY, JSON.stringify({ '1:30': 4 })); mock.fetchAdminLessonContext.mockResolvedValue({ ...context, disciplines: [...context.disciplines, { id: 30, name: 'Логика', isActive: true }] }); await gridReady(); click('Нагрузка по дисциплинам'); set('Группа в расписании', 'all'); expect(screen.getByRole('region', { name: 'Таблица учебной нагрузки' })).not.toHaveTextContent('Логика'); expect(screen.queryByRole('button', { name: 'Добавить дисциплину в нагрузку' })).not.toBeInTheDocument(); });
+  it('FE-680: сообщает родительскому редактору об открытии и закрытии формы', async () => {
+    const editing = vi.fn();
+    render(<AdminLessonEditor scheduleId={7} onChanged={changed} onBusyChange={busy} onExpired={expired} onEditingChange={editing} />);
+    await screen.findByRole('region', { name: 'Недельная сетка' });
+    click('Добавить занятие'); expect(editing).toHaveBeenLastCalledWith(true);
+    click('Отмена'); expect(editing).toHaveBeenLastCalledWith(false);
+  });
 });

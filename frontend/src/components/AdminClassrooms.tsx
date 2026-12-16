@@ -498,10 +498,6 @@ export function AdminClassrooms() {
       <div className="classrooms-manager__header">
         <div>
           <h2 className="catalog-heading">
-            <AppIcon
-              name="classrooms"
-              size={25}
-            />
 
             Аудитории
           </h2>
@@ -555,10 +551,6 @@ export function AdminClassrooms() {
       <div className="classrooms-manager__statistics">
         <div className="classrooms-manager__stat catalog-stat--total">
           <span>
-            <AppIcon
-              name="classrooms"
-              size={23}
-            />
 
             Всего аудиторий
           </span>

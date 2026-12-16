@@ -92,7 +92,6 @@ export function ScheduleFilters({
             htmlFor={groupSelectId}
             className="public-field-label"
           >
-            <AppIcon name="groups" size={20} />
             Учебная группа
           </label>
 
@@ -128,7 +127,6 @@ export function ScheduleFilters({
             htmlFor={teacherSelectId}
             className="public-field-label"
           >
-            <AppIcon name="teachers" size={20} />
             Преподаватель
           </label>
 
@@ -164,7 +162,6 @@ export function ScheduleFilters({
             htmlFor={classroomSelectId}
             className="public-field-label"
           >
-            <AppIcon name="classrooms" size={20} />
             Аудитория
           </label>
 

@@ -470,10 +470,6 @@ export function AdminDisciplines() {
       <div className="classrooms-manager__header">
         <div>
           <h2 className="catalog-heading">
-            <AppIcon
-              name="disciplines"
-              size={25}
-            />
 
             Дисциплины
           </h2>
@@ -527,10 +523,6 @@ export function AdminDisciplines() {
       <div className="classrooms-manager__statistics">
         <div className="classrooms-manager__stat catalog-stat--total">
           <span>
-            <AppIcon
-              name="disciplines"
-              size={23}
-            />
 
             Всего дисциплин
           </span>

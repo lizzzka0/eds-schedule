@@ -80,17 +80,6 @@ export function WeekNavigation({
           className="week-navigation__period"
           aria-live="polite"
         >
-          <div
-            className="public-week-icon"
-            aria-hidden="true"
-          >
-            <AppIcon
-              name="schedule"
-              size={30}
-              strokeWidth={1.7}
-            />
-          </div>
-
           <h2>
             {formatWeekRange(
               selectedWeek.startDate,
@@ -133,11 +122,6 @@ export function WeekNavigation({
             htmlFor={selectId}
             className="public-field-label"
           >
-            <AppIcon
-              name="academicPeriods"
-              size={19}
-            />
-
             Учебная неделя
           </label>
 
@@ -179,11 +163,6 @@ export function WeekNavigation({
             }
           }}
         >
-          <AppIcon
-            name="schedule"
-            size={19}
-          />
-
           Текущая неделя
         </button>
       </div>

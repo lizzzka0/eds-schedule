@@ -135,4 +135,13 @@ describe('AdminAcademicPeriods', () => {
     mock.fetchAdminYears.mockResolvedValue([]); render(<AdminAcademicPeriods />); await screen.findByText('Учебные периоды не найдены.'); openKind('Семестры'); expect(button('Добавить семестр')).toBeDisabled(); expect(screen.getByText('Сначала создайте родительский период.')).toBeInTheDocument();
   });
 
+  it('FE-679: различает действия редактирования, удаления и подтверждения', async () => {
+    await ready(); openKind('Учебные недели');
+    expect(button('Редактировать Неделя 1 — Семестр 1 (2027/2028)')).toHaveClass('classrooms-manager__secondary');
+    const remove = button('Удалить Неделя 1 — Семестр 1 (2027/2028)');
+    expect(remove).toHaveClass('classrooms-manager__danger');
+    fireEvent.click(remove);
+    expect(button('Подтвердить удаление')).toHaveClass('classrooms-manager__danger');
+    expect(mock.deleteWeek).not.toHaveBeenCalled();
+  });
 });

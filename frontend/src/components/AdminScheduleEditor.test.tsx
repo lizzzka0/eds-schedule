@@ -5,7 +5,7 @@ import { ApiError } from '../api/client';
 import * as api from '../api/admin-schedules';
 import * as periodApi from '../api/admin-academic-periods';
 import type { AdminScheduleSummary, AdminScheduleLesson } from '../types/admin-schedule';
-vi.mock('./AdminLessonEditor', () => ({ AdminLessonEditor: () => <section aria-label="Управление занятиями" /> }));
+vi.mock('./AdminLessonEditor', () => ({ AdminLessonEditor: ({ onEditingChange }: { onEditingChange?: (editing: boolean) => void }) => <section aria-label="Управление занятиями"><button type="button" onClick={() => onEditingChange?.(true)}>Тест: открыть форму</button><button type="button" onClick={() => onEditingChange?.(false)}>Тест: закрыть форму</button></section> }));
 vi.mock('../api/admin-schedules', () => ({ fetchAdminSchedules: vi.fn(), fetchAdminSchedule: vi.fn(), createAdminSchedule: vi.fn(), publishAdminSchedule: vi.fn(), copyAdminSchedule: vi.fn(), removeAdminDraft: vi.fn(), clearAdminPastWeek: vi.fn() }));
 vi.mock('../api/admin-academic-periods', () => ({ fetchAdminYears: vi.fn(), fetchAdminSemesters: vi.fn(), fetchAdminWeeks: vi.fn() }));
 const mock = vi.mocked(api); const periods = vi.mocked(periodApi);
@@ -22,9 +22,9 @@ const lesson: AdminScheduleLesson = { id: 1, lessonDate: '2027-09-01T00:00:00Z',
 function button(name: string) { return screen.getByRole('button', { name }); }
 function click(name: string) { fireEvent.click(button(name)); }
 function set(label: string, value: string) { fireEvent.change(screen.getByLabelText(label), { target: { value } }); }
-async function ready() { render(<AdminScheduleEditor />); await waitFor(() => expect(screen.getByLabelText('Учебный год')).toBeEnabled()); }
-async function selectWeek() {
-  await ready();
+async function ready(archiveOnly = false) { render(<AdminScheduleEditor archiveOnly={archiveOnly} />); await waitFor(() => expect(screen.getByLabelText('Учебный год')).toBeEnabled()); }
+async function selectWeek(archiveOnly = false) {
+  await ready(archiveOnly);
   set('Учебный год', '1');
   set('Семестр', '2');
   await act(async () => { set('Учебная неделя', '3'); });
@@ -111,34 +111,49 @@ it('FE-616: переключает соседние недели в рамках
     } finally { confirm.mockRestore(); }
   });
   it('FE-617: сохраняет просмотр опубликованной версии при наличии черновика', async () => { mock.fetchAdminSchedules.mockResolvedValue([draft, published]); mock.fetchAdminSchedule.mockImplementation(async (id) => id === draft.id ? { ...draft, lessons: [] } : { ...published, lessons: [lesson] }); await selectWeek(); await screen.findByRole('region', { name: 'Управление занятиями' }); click('Открыть версию 2'); await screen.findByRole('region', { name: 'Таблица занятий' }); expect(screen.queryByRole('region', { name: 'Управление занятиями' })).not.toBeInTheDocument(); });
-  it('FE-663: предлагает исходную неделю того же семестра и требует выбор', async () => {
-    await selectWeek(); await screen.findByText('Версии расписания отсутствуют.');
-    expect(button('Копировать расписание')).toBeDisabled();
-    const source = screen.getByLabelText('Копировать из недели');
-    expect(within(source).getAllByRole('option').map((item) => (item as HTMLOptionElement).value)).toEqual(['', '4']);
-    set('Копировать из недели', '4'); expect(button('Копировать расписание')).toBeEnabled();
+  it('FE-663: показывает копирование из публикации на следующую неделю', async () => {
+    mock.fetchAdminSchedules.mockResolvedValue([published]); await selectWeek();
+    expect(await screen.findByRole('button', { name: 'Копировать на следующую неделю' })).toBeEnabled();
+    expect(screen.getByText(/Следующая неделя: №2/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Копировать из недели')).not.toBeInTheDocument();
   });
-  it('FE-664: копирует в текущую неделю и открывает новый черновик', async () => {
-    mock.copyAdminSchedule.mockResolvedValue(draft);
-    await selectWeek(); await screen.findByText('Версии расписания отсутствуют.');
-    set('Копировать из недели', '4'); click('Копировать расписание');
-    expect(await screen.findByText('Расписание скопировано в черновик.')).toBeInTheDocument();
-    expect(await screen.findByRole('region', { name: 'Управление занятиями' })).toBeInTheDocument();
-    expect(mock.copyAdminSchedule).toHaveBeenCalledWith(4, 3); expect(mock.createAdminSchedule).not.toHaveBeenCalled();
+  it('FE-664: копирует из текущей недели на следующую и открывает новый черновик', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const nextDraft = { ...draft, id: 20, academicWeekId: 4, version: 1, _count: { lessons: 1 } };
+    try {
+      mock.fetchAdminSchedules.mockImplementation(async (id) => id === 3 ? [published] : [nextDraft]);
+      mock.fetchAdminSchedule.mockResolvedValue({ ...nextDraft, lessons: [lesson] });
+      mock.copyAdminSchedule.mockResolvedValue(nextDraft);
+      await selectWeek(); await screen.findByRole('button', { name: 'Копировать на следующую неделю' });
+      click('Копировать на следующую неделю');
+      expect(await screen.findByText('Расписание скопировано в черновик следующей недели.')).toBeInTheDocument();
+      expect(await screen.findByRole('region', { name: 'Управление занятиями' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Учебная неделя')).toHaveValue('4');
+      expect(mock.copyAdminSchedule).toHaveBeenCalledWith(3, 4);
+      expect(mock.fetchAdminSchedule).toHaveBeenCalledWith(nextDraft.id, expect.any(AbortSignal));
+      expect(mock.createAdminSchedule).not.toHaveBeenCalled(); expect(mock.publishAdminSchedule).not.toHaveBeenCalled();
+    } finally { confirm.mockRestore(); }
   });
-  it('FE-665: скрывает копирование при существующем черновике или публикации', async () => {
-    mock.fetchAdminSchedules.mockResolvedValue([published]); await selectWeek(); await screen.findByRole('button', { name: 'Внести изменения' });
-    expect(screen.queryByRole('button', { name: 'Копировать расписание' })).not.toBeInTheDocument();
+  it('FE-665: не предлагает копирование без опубликованного расписания', async () => {
+    await selectWeek(); await screen.findByText('Версии расписания отсутствуют.');
+    expect(screen.queryByRole('button', { name: 'Копировать на следующую неделю' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Для копирования на следующую неделю сначала опубликуйте/)).toBeInTheDocument();
     mock.fetchAdminSchedules.mockResolvedValue([draft]); click('Обновить версии'); await screen.findByRole('region', { name: 'Управление занятиями' });
-    expect(screen.queryByRole('button', { name: 'Копировать расписание' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Копировать на следующую неделю' })).not.toBeInTheDocument();
   });
-  it('FE-666: блокирует повторный запрос и показывает отказ сервера', async () => {
-    let rejectCopy: (cause: Error) => void = () => {};
-    mock.copyAdminSchedule.mockImplementation(() => new Promise((_resolve, reject) => { rejectCopy = reject; }));
-    await selectWeek(); await screen.findByText('Версии расписания отсутствуют.'); set('Копировать из недели', '4'); click('Копировать расписание');
-    expect(button('Копировать расписание')).toBeDisabled(); click('Копировать расписание'); expect(mock.copyAdminSchedule).toHaveBeenCalledTimes(1);
-    await act(async () => { rejectCopy(new ApiError(409, 'Conflict')); });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Копирование отклонено'); expect(button('Копировать расписание')).toBeEnabled();
+  it('FE-666: блокирует повторный запрос и сохраняет исходную неделю при отказе сервера', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      let rejectCopy: (cause: Error) => void = () => {};
+      mock.copyAdminSchedule.mockImplementation(() => new Promise((_resolve, reject) => { rejectCopy = reject; }));
+      mock.fetchAdminSchedules.mockResolvedValue([published]); await selectWeek(); await screen.findByRole('button', { name: 'Копировать на следующую неделю' });
+      click('Копировать на следующую неделю'); expect(button('Копировать на следующую неделю')).toBeDisabled();
+      click('Копировать на следующую неделю'); expect(mock.copyAdminSchedule).toHaveBeenCalledTimes(1);
+      await act(async () => { rejectCopy(new ApiError(409, 'Conflict')); });
+      expect(await screen.findByRole('alert')).toHaveTextContent('Копирование отклонено');
+      expect(screen.getByLabelText('Учебная неделя')).toHaveValue('3');
+      expect(button('Копировать на следующую неделю')).toBeEnabled();
+    } finally { confirm.mockRestore(); }
   });
 
   it('FE-669: скрывает архив по умолчанию и раскрывает историю с датой публикации', async () => {
@@ -190,5 +205,84 @@ it('FE-616: переключает соседние недели в рамках
       click('Удалить расписание недели'); expect(await screen.findByRole('alert')).toHaveTextContent('Удаление отклонено');
       expect(mock.clearAdminPastWeek).toHaveBeenCalledWith(4);
     } finally { confirm.mockRestore(); }
+  });
+  it('FE-675: показывает недоступную историю и объясняет необходимость публикации', async () => {
+    await selectWeek(); await screen.findByText('Версии расписания отсутствуют.');
+    expect(button('Показать историю версий (0)')).toBeDisabled();
+    expect(screen.getByText(/История появится после повторной публикации/)).toBeInTheDocument();
+    expect(screen.getByText(/Для копирования на следующую неделю сначала опубликуйте/)).toBeInTheDocument();
+  });
+  it('FE-676: архив текущей или будущей недели показывает только предыдущие версии', async () => {
+    periods.fetchAdminWeeks.mockResolvedValue([{ ...week, startDate: '9998-09-01', endDate: '9998-09-07' }, secondWeek]);
+    mock.fetchAdminSchedules.mockResolvedValue([draft, published, archived]);
+    mock.fetchAdminSchedule.mockResolvedValue({ ...archived, lessons: [lesson] });
+    await selectWeek(true); await screen.findByRole('button', { name: 'Открыть версию 1' });
+    expect(screen.queryByRole('button', { name: 'Открыть версию 2' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Открыть версию 3' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Копировать на следующую неделю' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Удалить расписание недели' })).not.toBeInTheDocument();
+    expect(mock.fetchAdminSchedule).not.toHaveBeenCalled();
+    click('Открыть версию 1'); expect(await screen.findByRole('region', { name: 'Таблица занятий' })).toHaveTextContent('Богословие');
+    expect(screen.queryByRole('region', { name: 'Управление занятиями' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Опубликовать' })).not.toBeInTheDocument();
+  });
+  it('FE-677: архив прошлой недели показывает публикацию и предыдущие версии без черновика', async () => {
+    periods.fetchAdminWeeks.mockResolvedValue([{ ...week, startDate: '2000-09-01', endDate: '2000-09-07' }, secondWeek]);
+    mock.fetchAdminSchedules.mockResolvedValue([draft, published, archived]);
+    await selectWeek(true); await screen.findByRole('button', { name: 'Открыть версию 2' });
+    expect(button('Открыть версию 1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Открыть версию 3' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Отменить черновик' })).not.toBeInTheDocument();
+    expect(button('Удалить расписание недели')).toBeEnabled();
+  });
+  it('FE-678: очищает завершившуюся неделю из архива и показывает пустое состояние', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      periods.fetchAdminWeeks.mockResolvedValue([{ ...week, startDate: '2000-09-01', endDate: '2000-09-07' }, secondWeek]);
+      mock.fetchAdminSchedules.mockResolvedValueOnce([published, archived]).mockResolvedValue([]);
+      mock.clearAdminPastWeek.mockResolvedValue(undefined);
+      await selectWeek(true); await screen.findByRole('button', { name: 'Удалить расписание недели' });
+      click('Удалить расписание недели'); expect(await screen.findByText('Архивные расписания отсутствуют.')).toBeInTheDocument();
+      expect(mock.clearAdminPastWeek).toHaveBeenCalledWith(3);
+    } finally { confirm.mockRestore(); }
+  });
+  it('FE-681: сохраняет форму от потери при смене недели, просмотре и публикации', async () => {
+    mock.fetchAdminSchedules.mockResolvedValue([draft]);
+    mock.fetchAdminSchedule.mockResolvedValue({ ...draft, lessons: [lesson] });
+    await selectWeek(); await screen.findByRole('region', { name: 'Управление занятиями' });
+    click('Тест: открыть форму');
+    expect(screen.getByLabelText('Учебная неделя')).toBeDisabled();
+    expect(button('Следующая неделя')).toBeDisabled();
+    expect(button('Предпросмотр')).toBeDisabled();
+    expect(button('Опубликовать')).toBeDisabled();
+    expect(button('Отменить черновик')).toBeDisabled();
+    expect(button('Обновить периоды')).toBeDisabled();
+    click('Тест: закрыть форму');
+    expect(screen.getByLabelText('Учебная неделя')).toBeEnabled();
+    expect(button('Опубликовать')).toBeEnabled();
+  });
+  it('FE-683: не копирует при отказе от подтверждения', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    try {
+      mock.fetchAdminSchedules.mockResolvedValue([published]); await selectWeek(); await screen.findByRole('button', { name: 'Копировать на следующую неделю' });
+      click('Копировать на следующую неделю'); expect(confirm).toHaveBeenCalledTimes(1); expect(mock.copyAdminSchedule).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Учебная неделя')).toHaveValue('3');
+    } finally { confirm.mockRestore(); }
+  });
+  it('FE-684: не копирует с последней недели семестра', async () => {
+    periods.fetchAdminWeeks.mockResolvedValue([week, { ...secondWeek, semesterId: otherSemester.id }]);
+    mock.fetchAdminSchedules.mockResolvedValue([published]); await selectWeek();
+    expect(await screen.findByRole('button', { name: 'Копировать на следующую неделю' })).toBeDisabled();
+    expect(screen.getByText(/Следующей учебной недели в этом семестре нет/)).toBeInTheDocument();
+    expect(mock.copyAdminSchedule).not.toHaveBeenCalled();
+  });
+  it('FE-685: блокирует копирование при незавершённой форме занятия', async () => {
+    mock.fetchAdminSchedules.mockResolvedValue([draft, published]);
+    mock.fetchAdminSchedule.mockResolvedValue({ ...draft, lessons: [lesson] });
+    await selectWeek(); await screen.findByRole('region', { name: 'Управление занятиями' });
+    expect(button('Копировать на следующую неделю')).toBeEnabled();
+    click('Тест: открыть форму'); expect(button('Копировать на следующую неделю')).toBeDisabled();
+    click('Тест: закрыть форму'); expect(button('Копировать на следующую неделю')).toBeEnabled();
+    expect(mock.copyAdminSchedule).not.toHaveBeenCalled();
   });
 });

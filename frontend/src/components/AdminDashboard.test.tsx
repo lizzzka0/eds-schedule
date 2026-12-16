@@ -58,7 +58,7 @@ vi.mock('./AdminEducationalPrograms', () => ({
 }));
 
 vi.mock('./AdminScheduleEditor', () => ({
-  AdminScheduleEditor: () => <section aria-label="Редактор расписания"><h2>Редактор расписания</h2></section>,
+  AdminScheduleEditor: ({ archiveOnly = false, onInteractionLockChange }: { archiveOnly?: boolean; onInteractionLockChange?: (locked: boolean) => void }) => <section aria-label={archiveOnly ? 'Архив расписаний' : 'Редактор расписания'}><button type="button" onClick={() => onInteractionLockChange?.(true)}>Тест: блокировка перехода</button><button type="button" onClick={() => onInteractionLockChange?.(false)}>Тест: снять блокировку</button></section>,
 }));
 
 vi.mock('./AdminAcademicPeriods', () => ({
@@ -251,11 +251,8 @@ describe('AdminDashboard', () => {
         expect(screen.getByRole('region', { name: 'Управление учебными периодами' })).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'Раздел находится в разработке' })).not.toBeInTheDocument();
       } else {
-        expect(
-          screen.getByRole('heading', {
-            name: 'Раздел находится в разработке',
-          }),
-        ).toBeInTheDocument();
+        expect(screen.getByRole('region', { name: 'Архив расписаний' })).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Раздел находится в разработке' })).not.toBeInTheDocument();
 
         expect(
           screen.queryByRole('region', {
@@ -1056,4 +1053,21 @@ describe('AdminDashboard', () => {
   it('FE-576: открывает редактор через карточку и возвращается на главную', () => { renderDashboard(); fireEvent.click(screen.getByRole('button', { name: 'Перейти в раздел «Расписание»' })); expect(screen.getByRole('region', { name: 'Редактор расписания' })).toBeInTheDocument(); fireEvent.click(screen.getByRole('button', { name: 'Вернуться на главную' })); expect(screen.getByRole('heading', { name: 'Панель управления', level: 1 })).toBeInTheDocument(); });
 
   it('FE-577: блокирует переход в редактор при выходе', () => { renderDashboard(true); const button = within(getNavigation()).getByRole('button', { name: 'Расписание' }); expect(button).toBeDisabled(); fireEvent.click(button); expect(screen.queryByRole('region', { name: 'Редактор расписания' })).not.toBeInTheDocument(); });
+  it('FE-674: открывает архив через меню и переключается в редактор', () => {
+    renderDashboard(); fireEvent.click(within(getNavigation()).getByRole('button', { name: 'Архив' }));
+    expect(screen.getByRole('region', { name: 'Архив расписаний' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Редактор расписания' })).not.toBeInTheDocument();
+    fireEvent.click(within(getNavigation()).getByRole('button', { name: 'Расписание' }));
+    expect(screen.getByRole('region', { name: 'Редактор расписания' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Архив расписаний' })).not.toBeInTheDocument();
+  });
+  it('FE-682: не закрывает редактор при незавершённой операции', () => {
+    renderDashboard(); fireEvent.click(within(getNavigation()).getByRole('button', { name: 'Расписание' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Тест: блокировка перехода' }));
+    expect(within(getNavigation()).getByRole('button', { name: 'Архив' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Вернуться на главную' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Выйти из системы' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Тест: снять блокировку' }));
+    expect(within(getNavigation()).getByRole('button', { name: 'Архив' })).toBeEnabled();
+  });
 });

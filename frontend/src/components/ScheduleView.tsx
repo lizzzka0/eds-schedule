@@ -127,11 +127,6 @@ export function ScheduleView({
           className="schedule-view__count"
           role="status"
         >
-          <AppIcon
-            name="disciplines"
-            size={19}
-          />
-
           Занятий за неделю: {lessons.length}
         </span>
       </div>
@@ -165,13 +160,6 @@ export function ScheduleView({
                   setSelectedDate(date)
                 }
               >
-                {isToday && (
-                  <AppIcon
-                    name="schedule"
-                    size={17}
-                  />
-                )}
-
                 {formatDay(date)}
               </button>
             );

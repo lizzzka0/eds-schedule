@@ -190,7 +190,7 @@ export function AdminStudyGroups() {
     <section className="classrooms-manager study-groups-manager" aria-label="Управление учебными группами и подгруппами">
       <div className="classrooms-manager__header">
         <div>
-          <h2 className="catalog-heading"><AppIcon name="groups" size={25} />Учебные группы и подгруппы</h2>
+          <h2 className="catalog-heading">Учебные группы и подгруппы</h2>
           <p>Управление составом учебных групп и их принадлежностью к образовательным программам.</p>
         </div>
         <div className="classrooms-manager__actions">

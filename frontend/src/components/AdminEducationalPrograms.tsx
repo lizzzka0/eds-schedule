@@ -449,10 +449,6 @@ export function AdminEducationalPrograms() {
       <div className="classrooms-manager__header">
         <div>
           <h2 className="catalog-heading">
-            <AppIcon
-              name="catalogs"
-              size={25}
-            />
 
             Образовательные программы
           </h2>
@@ -498,10 +494,6 @@ export function AdminEducationalPrograms() {
       <div className="classrooms-manager__statistics">
         <div className="classrooms-manager__stat catalog-stat--total">
           <span>
-            <AppIcon
-              name="catalogs"
-              size={23}
-            />
 
             Всего образовательных программ
           </span>

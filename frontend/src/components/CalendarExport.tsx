@@ -131,11 +131,6 @@ export function CalendarExport({
     >
       <div className="calendar-export__content">
         <h2 className="public-section-heading">
-          <AppIcon
-            name="schedule"
-            size={25}
-          />
-
           Экспорт расписания
         </h2>
 
