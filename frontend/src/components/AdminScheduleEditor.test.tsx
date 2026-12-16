@@ -6,7 +6,7 @@ import * as api from '../api/admin-schedules';
 import * as periodApi from '../api/admin-academic-periods';
 import type { AdminScheduleSummary, AdminScheduleLesson } from '../types/admin-schedule';
 vi.mock('./AdminLessonEditor', () => ({ AdminLessonEditor: () => <section aria-label="Управление занятиями" /> }));
-vi.mock('../api/admin-schedules', () => ({ fetchAdminSchedules: vi.fn(), fetchAdminSchedule: vi.fn(), createAdminSchedule: vi.fn(), publishAdminSchedule: vi.fn() }));
+vi.mock('../api/admin-schedules', () => ({ fetchAdminSchedules: vi.fn(), fetchAdminSchedule: vi.fn(), createAdminSchedule: vi.fn(), publishAdminSchedule: vi.fn(), copyAdminSchedule: vi.fn() }));
 vi.mock('../api/admin-academic-periods', () => ({ fetchAdminYears: vi.fn(), fetchAdminSemesters: vi.fn(), fetchAdminWeeks: vi.fn() }));
 const mock = vi.mocked(api); const periods = vi.mocked(periodApi);
 const year = { id: 1, name: '2027/2028', startDate: '2027-09-01', endDate: '2028-08-31' };
@@ -111,4 +111,33 @@ it('FE-616: переключает соседние недели в рамках
     } finally { confirm.mockRestore(); }
   });
   it('FE-617: сохраняет просмотр опубликованной версии при наличии черновика', async () => { mock.fetchAdminSchedules.mockResolvedValue([draft, published]); mock.fetchAdminSchedule.mockImplementation(async (id) => id === draft.id ? { ...draft, lessons: [] } : { ...published, lessons: [lesson] }); await selectWeek(); await screen.findByRole('region', { name: 'Управление занятиями' }); click('Открыть версию 2'); await screen.findByRole('region', { name: 'Таблица занятий' }); expect(screen.queryByRole('region', { name: 'Управление занятиями' })).not.toBeInTheDocument(); });
+  it('FE-663: предлагает исходную неделю того же семестра и требует выбор', async () => {
+    await selectWeek(); await screen.findByText('Версии расписания отсутствуют.');
+    expect(button('Копировать расписание')).toBeDisabled();
+    const source = screen.getByLabelText('Копировать из недели');
+    expect(within(source).getAllByRole('option').map((item) => (item as HTMLOptionElement).value)).toEqual(['', '4']);
+    set('Копировать из недели', '4'); expect(button('Копировать расписание')).toBeEnabled();
+  });
+  it('FE-664: копирует в текущую неделю и открывает новый черновик', async () => {
+    mock.copyAdminSchedule.mockResolvedValue(draft);
+    await selectWeek(); await screen.findByText('Версии расписания отсутствуют.');
+    set('Копировать из недели', '4'); click('Копировать расписание');
+    expect(await screen.findByText('Расписание скопировано в черновик.')).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Управление занятиями' })).toBeInTheDocument();
+    expect(mock.copyAdminSchedule).toHaveBeenCalledWith(4, 3); expect(mock.createAdminSchedule).not.toHaveBeenCalled();
+  });
+  it('FE-665: скрывает копирование при существующем черновике или публикации', async () => {
+    mock.fetchAdminSchedules.mockResolvedValue([published]); await selectWeek(); await screen.findByRole('button', { name: 'Внести изменения' });
+    expect(screen.queryByRole('button', { name: 'Копировать расписание' })).not.toBeInTheDocument();
+    mock.fetchAdminSchedules.mockResolvedValue([draft]); click('Обновить версии'); await screen.findByRole('region', { name: 'Управление занятиями' });
+    expect(screen.queryByRole('button', { name: 'Копировать расписание' })).not.toBeInTheDocument();
+  });
+  it('FE-666: блокирует повторный запрос и показывает отказ сервера', async () => {
+    let rejectCopy: (cause: Error) => void = () => {};
+    mock.copyAdminSchedule.mockImplementation(() => new Promise((_resolve, reject) => { rejectCopy = reject; }));
+    await selectWeek(); await screen.findByText('Версии расписания отсутствуют.'); set('Копировать из недели', '4'); click('Копировать расписание');
+    expect(button('Копировать расписание')).toBeDisabled(); click('Копировать расписание'); expect(mock.copyAdminSchedule).toHaveBeenCalledTimes(1);
+    await act(async () => { rejectCopy(new ApiError(409, 'Conflict')); });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Копирование отклонено'); expect(button('Копировать расписание')).toBeEnabled();
+  });
 });

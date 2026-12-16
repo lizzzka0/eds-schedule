@@ -141,4 +141,34 @@ describe('AdminSchedules — интеграционное тестировани
       await prisma.schedule.update({ where: { id: publishedId }, data: { status: 'PUBLISHED' } });
     }
   });
+  it('INT-266: защищает копирование и проверяет параметры', async () => {
+    const path = `${endpoint}/copy/${weekId}/${emptyWeekId}`;
+    await request(app.getHttpServer()).post(path).set('Origin', origin).expect(401);
+    await request(app.getHttpServer()).post(path).set('Cookie', cookie).expect(403);
+    await api('post', `${endpoint}/copy/0/${emptyWeekId}`).expect(400);
+    await api('post', `${endpoint}/copy/${weekId}/${weekId}`).expect(409);
+  });
+  it('INT-267: копирует опубликованные занятия со сдвигом дат и без публикации', async () => {
+    const original = await prisma.lesson.findFirstOrThrow({ where: { scheduleId: publishedId } });
+    const response = await api('post', `${endpoint}/copy/${weekId}/${emptyWeekId}`).expect(201);
+    const id = Number(response.body.id);
+    expect(response.body).toEqual(expect.objectContaining({ academicWeekId: emptyWeekId, status: 'DRAFT', createdById: userId, _count: { lessons: 1 } }));
+    const copied = await prisma.lesson.findFirstOrThrow({ where: { scheduleId: id } });
+    expect(copied.id).not.toBe(original.id); expect(copied.lessonDate).toEqual(new Date(`${first}-09-08`));
+    expect(copied.startTime).toEqual(original.startTime); expect(copied.endTime).toEqual(original.endTime); expect(copied.groupAcademicYearId).toBe(original.groupAcademicYearId); expect(copied.teacherId).toBe(original.teacherId); expect(copied.disciplineId).toBe(original.disciplineId); expect(copied.classroomId).toBe(original.classroomId); expect(copied.subgroupId).toBe(original.subgroupId); expect(copied.lessonType).toBe(original.lessonType);
+    expect((await prisma.schedule.findUniqueOrThrow({ where: { id: publishedId } })).status).toBe('PUBLISHED');
+    const publicResponse = await request(app.getHttpServer()).get(`/api/lessons?academicWeekId=${emptyWeekId}`).expect(200); expect(publicResponse.body).toEqual([]);
+  });
+  it('INT-268: не перезаписывает черновик целевой недели', async () => {
+    const draft = await api('post').send({ academicWeekId: emptyWeekId }).expect(201);
+    await api('post', `${endpoint}/copy/${weekId}/${emptyWeekId}`).expect(409);
+    expect(await prisma.schedule.count({ where: { academicWeekId: emptyWeekId } })).toBe(1);
+    expect(await prisma.lesson.count({ where: { scheduleId: Number(draft.body.id) } })).toBe(0);
+  });
+  it('INT-269: не создаёт два черновика при одновременном копировании', async () => {
+    const path = `${endpoint}/copy/${weekId}/${emptyWeekId}`;
+    const results = await Promise.all([api('post', path), api('post', path)]);
+    expect(results.map((item) => item.status).sort((a, b) => a - b)).toEqual([201, 409]);
+    expect(await prisma.schedule.count({ where: { academicWeekId: emptyWeekId, status: 'DRAFT' } })).toBe(1);
+  });
 });

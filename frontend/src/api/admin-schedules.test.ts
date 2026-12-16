@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule, publishAdminSchedule } from './admin-schedules';
+import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule, publishAdminSchedule, copyAdminSchedule } from './admin-schedules';
 const base = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const row = { id: 3, academicWeekId: 2, version: 1, status: 'DRAFT' };
 const mock = vi.fn<typeof fetch>();
@@ -25,4 +25,8 @@ describe('API редактора расписания', () => {
     expect(mock).toHaveBeenCalledWith(`${base}/api/admin/schedules/3/publish`, { method: 'POST', credentials: 'include' });
   });
   it('FE-559: передаёт ошибку сети', async () => { const cause = new Error('offline'); mock.mockRejectedValue(cause); await expect(fetchAdminSchedule(3)).rejects.toBe(cause); });
+  it('FE-662: копирует между неделями авторизованным запросом', async () => {
+    mock.mockResolvedValue(response(row, 201)); await expect(copyAdminSchedule(1, 2)).resolves.toEqual(row);
+    expect(mock).toHaveBeenCalledWith(`${base}/api/admin/schedules/copy/1/2`, { method: 'POST', credentials: 'include' });
+  });
 });

@@ -23,6 +23,12 @@ export class AdminSchedulesController {
     return this.service.findOne(AdminScheduleDto.parseId(id));
   }
 
+  @Post('copy/:sourceWeekId/:targetWeekId')
+  @Header('Cache-Control', 'no-store')
+  public async copyWeek(@Param('sourceWeekId') sourceWeekId: string, @Param('targetWeekId') targetWeekId: string, @Req() request: AuthenticatedRequest): Promise<ScheduleSummary> {
+    return this.service.copyWeek(AdminScheduleDto.parseId(sourceWeekId), AdminScheduleDto.parseId(targetWeekId), request.authUser.id);
+  }
+
   @Post(':id/publish')
   @Header('Cache-Control', 'no-store')
   public async publish(@Param('id') id: string, @Req() request: AuthenticatedRequest): Promise<ScheduleSummary> {

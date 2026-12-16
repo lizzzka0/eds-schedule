@@ -69,4 +69,43 @@ describe('AdminSchedulesService', () => {
     expect(db.schedule.updateMany).not.toHaveBeenCalled();
   });
   it('BE-490: не скрывает неизвестную ошибку', async () => { const cause = new Error('database unavailable'); db.$transaction.mockRejectedValue(cause); await expect(service.create(dto, 7)).rejects.toBe(cause); });
+  const copySourceWeek = { id: 1, semesterId: 5, semester: { academicYearId: 9 }, startDate: new Date('2027-09-01'), endDate: new Date('2027-09-07') };
+  const copyTargetWeek = { id: 2, semesterId: 5, startDate: new Date('2027-09-08'), endDate: new Date('2027-09-14') };
+  const copyLesson = { ...lesson, lessonDate: new Date('2027-09-03'), groupAcademicYear: { academicYearId: 9, studyGroupId: 4, studyGroup: { isActive: true } }, subgroup: null, teacher: { isActive: true }, discipline: { isActive: true }, classroom: null };
+  function copyWeeks() { db.academicWeek.findUnique.mockResolvedValueOnce(copySourceWeek).mockResolvedValueOnce(copyTargetWeek); }
+  function copyRows(rows: typeof copyLesson[]) { db.schedule.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ lessons: rows }).mockResolvedValueOnce(null); }
+  it('BE-551: отклоняет совпадающие и отсутствующие недели', async () => {
+    await expect(service.copyWeek(1, 1, 7)).rejects.toBeInstanceOf(ConflictException);
+    db.academicWeek.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(copyTargetWeek);
+    await expect(service.copyWeek(1, 2, 7)).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.schedule.create).not.toHaveBeenCalled();
+  });
+  it('BE-552: не копирует между семестрами', async () => {
+    db.academicWeek.findUnique.mockResolvedValueOnce(copySourceWeek).mockResolvedValueOnce({ ...copyTargetWeek, semesterId: 6 });
+    await expect(service.copyWeek(1, 2, 7)).rejects.toBeInstanceOf(ConflictException); expect(db.schedule.create).not.toHaveBeenCalled();
+  });
+  it('BE-553: не перезаписывает существующий черновик или публикацию', async () => {
+    copyWeeks(); db.schedule.findFirst.mockResolvedValueOnce({ id: 4 });
+    await expect(service.copyWeek(1, 2, 7)).rejects.toBeInstanceOf(ConflictException);
+    expect(db.schedule.findFirst).toHaveBeenCalledWith({ where: { academicWeekId: 2, status: { in: ['DRAFT', 'PUBLISHED'] } }, select: { id: true } });
+    expect(db.schedule.create).not.toHaveBeenCalled();
+  });
+  it('BE-554: требует непустую опубликованную версию', async () => {
+    copyWeeks(); copyRows([]); await expect(service.copyWeek(1, 2, 7)).rejects.toBeInstanceOf(ConflictException);
+    expect(db.schedule.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { academicWeekId: 1, status: 'PUBLISHED' } })); expect(db.schedule.create).not.toHaveBeenCalled();
+  });
+  it('BE-555: отклоняет выход за границы и неактивные справочники до записи', async () => {
+    copyWeeks(); copyRows([{ ...copyLesson, lessonDate: new Date('2027-09-09') }]); await expect(service.copyWeek(1, 2, 7)).rejects.toBeInstanceOf(ConflictException);
+    db.schedule.findFirst.mockReset(); db.schedule.findFirst.mockResolvedValue(null);
+    copyWeeks(); copyRows([{ ...copyLesson, teacher: { isActive: false } }]); await expect(service.copyWeek(1, 2, 7)).rejects.toBeInstanceOf(ConflictException);
+    expect(db.schedule.create).not.toHaveBeenCalled(); expect(db.lesson.createMany).not.toHaveBeenCalled();
+  });
+  it('BE-556: переносит даты и создаёт независимый черновик в транзакции', async () => {
+    copyWeeks(); db.schedule.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ lessons: [copyLesson] }).mockResolvedValueOnce({ version: 4 });
+    const result = { ...row, version: 5, _count: { lessons: 1 } }; db.schedule.findUniqueOrThrow.mockResolvedValue(result);
+    await expect(service.copyWeek(1, 2, 7)).resolves.toEqual(result);
+    expect(db.schedule.create).toHaveBeenCalledWith(expect.objectContaining({ data: { academicWeekId: 2, version: 5, status: 'DRAFT', createdById: 7 } }));
+    expect(db.lesson.createMany).toHaveBeenCalledWith({ data: [{ scheduleId: 3, groupAcademicYearId: 1, subgroupId: null, teacherId: 1, disciplineId: 1, classroomId: null, lessonDate: new Date('2027-09-10'), startTime: lesson.startTime, endTime: lesson.endTime, lessonType: 'LECTURE' }] });
+    expect(db.schedule.updateMany).not.toHaveBeenCalled(); expect(db.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  });
 });

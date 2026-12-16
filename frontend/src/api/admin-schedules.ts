@@ -22,3 +22,8 @@ export async function createAdminSchedule(academicWeekId: number): Promise<Admin
   const response = await apiAuthenticatedRequest(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ academicWeekId }) });
   return (await response.json()) as AdminScheduleSummary;
 }
+
+export async function copyAdminSchedule(sourceWeekId: number, targetWeekId: number): Promise<AdminScheduleSummary> {
+  const response = await apiAuthenticatedRequest(`${endpoint}/copy/${sourceWeekId}/${targetWeekId}`, { method: 'POST' });
+  return (await response.json()) as AdminScheduleSummary;
+}

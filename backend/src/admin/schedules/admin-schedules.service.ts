@@ -68,6 +68,40 @@ export class AdminSchedulesService {
     }
   }
 
+  // Копирование только действующей публикации в свободную неделю того же семестра.
+  public async copyWeek(sourceWeekId: number, targetWeekId: number, userId: number): Promise<ScheduleSummary> {
+    if (sourceWeekId === targetWeekId) throw new ConflictException('Выберите другую учебную неделю');
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const sourceWeek = await tx.academicWeek.findUnique({ where: { id: sourceWeekId }, include: { semester: { select: { academicYearId: true } } } });
+        const targetWeek = await tx.academicWeek.findUnique({ where: { id: targetWeekId } });
+        if (!sourceWeek || !targetWeek) throw new NotFoundException('Учебная неделя не найдена');
+        if (sourceWeek.semesterId !== targetWeek.semesterId) throw new ConflictException('Копирование доступно только в пределах одного семестра');
+        const occupied = await tx.schedule.findFirst({ where: { academicWeekId: targetWeekId, status: { in: ['DRAFT', 'PUBLISHED'] } }, select: { id: true } });
+        if (occupied) throw new ConflictException('В целевой неделе уже есть черновик или публикация');
+        const source = await tx.schedule.findFirst({ where: { academicWeekId: sourceWeekId, status: 'PUBLISHED' }, include: { lessons: { include: { groupAcademicYear: { include: { studyGroup: true } }, subgroup: true, teacher: true, discipline: true, classroom: true } } } });
+        if (!source?.lessons.length) throw new ConflictException('В исходной неделе нет опубликованных занятий');
+        const shift = targetWeek.startDate.getTime() - sourceWeek.startDate.getTime();
+        // Сначала проверяем весь набор, затем создаём версию и занятия одной транзакцией.
+        const lessons = source.lessons.map((lesson) => {
+          const lessonDate = new Date(lesson.lessonDate.getTime() + shift);
+          if (lesson.lessonDate < sourceWeek.startDate || lesson.lessonDate > sourceWeek.endDate || lessonDate < targetWeek.startDate || lessonDate > targetWeek.endDate) throw new ConflictException('Не все занятия помещаются в границы целевой недели');
+          if (lesson.groupAcademicYear.academicYearId !== sourceWeek.semester.academicYearId || !lesson.groupAcademicYear.studyGroup.isActive || !lesson.teacher.isActive || !lesson.discipline.isActive || (lesson.subgroup && (!lesson.subgroup.isActive || lesson.subgroup.studyGroupId !== lesson.groupAcademicYear.studyGroupId)) || (lesson.classroom && !lesson.classroom.isActive)) throw new ConflictException('В исходном расписании есть неактивные или некорректные справочные данные');
+          return { groupAcademicYearId: lesson.groupAcademicYearId, subgroupId: lesson.subgroupId, teacherId: lesson.teacherId, disciplineId: lesson.disciplineId, classroomId: lesson.classroomId, lessonDate, startTime: lesson.startTime, endTime: lesson.endTime, lessonType: lesson.lessonType };
+        });
+        const latest = await tx.schedule.findFirst({ where: { academicWeekId: targetWeekId }, orderBy: { version: 'desc' }, select: { version: true } });
+        const version = (latest?.version ?? 0) + 1;
+        if (version > 2147483647) throw new ConflictException('Достигнут предел номера версии');
+        const created = await tx.schedule.create({ data: { academicWeekId: targetWeekId, version, status: 'DRAFT', createdById: userId }, select: summarySelect });
+        await tx.lesson.createMany({ data: lessons.map((lesson) => ({ ...lesson, scheduleId: created.id })) });
+        return tx.schedule.findUniqueOrThrow({ where: { id: created.id }, select: summarySelect });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2034', 'P2002', 'P2003', 'P2025'].includes(error.code)) throw new ConflictException('Данные изменились. Обновите расписание');
+      throw error;
+    }
+  }
+
   public async create(dto: AdminScheduleDto, userId: number): Promise<ScheduleSummary> {
     try {
       return await this.prisma.$transaction(async (tx) => {

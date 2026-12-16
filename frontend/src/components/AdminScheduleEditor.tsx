@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import { fetchAdminYears, fetchAdminSemesters, fetchAdminWeeks } from '../api/admin-academic-periods';
-import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule, publishAdminSchedule } from '../api/admin-schedules';
+import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule, publishAdminSchedule, copyAdminSchedule } from '../api/admin-schedules';
 import type { AdminAcademicYear, AdminSemester, AdminAcademicWeek } from '../types/admin-academic-period';
 import type { AdminScheduleSummary, AdminScheduleDetail, AdminScheduleStatus, AdminLessonType } from '../types/admin-schedule';
 import { AppIcon } from './AppIcon';
@@ -29,6 +29,7 @@ export function AdminScheduleEditor() {
   const [yearId, setYearId] = useState('');
   const [semesterId, setSemesterId] = useState('');
   const [weekId, setWeekId] = useState('');
+  const [sourceWeekId, setSourceWeekId] = useState('');
   const [versions, setVersions] = useState<AdminScheduleSummary[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<AdminScheduleDetail | null>(null);
@@ -112,13 +113,15 @@ export function AdminScheduleEditor() {
   const availableWeeks = weeks.filter((item) => String(item.semesterId) === semesterId).sort((a, b) => a.startDate.localeCompare(b.startDate));
   const weekIndex = availableWeeks.findIndex((item) => String(item.id) === weekId);
   const hasDraft = versions.some((item) => item.status === 'DRAFT');
+  const canCopy = !hasDraft && !versions.some((item) => item.status === 'PUBLISHED');
+  const sourceWeeks = availableWeeks.filter((item) => String(item.id) !== weekId);
   const periodBlocked = periodLoading || periodFailed || saving || lessonBusy || expired;
   const listBlocked = periodBlocked || listLoading || listFailed || !weekId;
 
   function clearDetail() { setPreview(false); setSelectedId(null); setDetail(null); setDetailError(null); setDetailLoading(false); }
   function changeWeek(value: string) {
     autoOpenDraft.current = Boolean(value);
-    setWeekId(value); setVersions([]); setListError(null); setListFailed(false); setListLoading(Boolean(value)); setNotice(null); clearDetail();
+    setSourceWeekId(''); setWeekId(value); setVersions([]); setListError(null); setListFailed(false); setListLoading(Boolean(value)); setNotice(null); clearDetail();
   }
   function openVersion(id: number) {
     setPreview(false);
@@ -143,6 +146,21 @@ export function AdminScheduleEditor() {
       if (cause instanceof ApiError && cause.status === 401) setExpired(true);
       if (cause instanceof ApiError && cause.status === 409) setListFailed(true);
       setListError(message(cause));
+    } finally { busy.current = false; if (mounted.current) setSaving(false); }
+  }
+
+  async function copyWeek() {
+    if (listBlocked || !canCopy || !sourceWeeks.some((item) => String(item.id) === sourceWeekId) || busy.current) return;
+    busy.current = true; setSaving(true); setListError(null); setNotice(null);
+    try {
+      const row = await copyAdminSchedule(Number(sourceWeekId), Number(weekId));
+      if (!mounted.current) return;
+      setVersions((previous) => [row, ...previous.filter((item) => item.id !== row.id)]);
+      setSourceWeekId(''); setNotice('Расписание скопировано в черновик.'); openVersion(row.id);
+    } catch (cause) {
+      if (!mounted.current) return;
+      if (cause instanceof ApiError && cause.status === 401) setExpired(true);
+      setListError(cause instanceof ApiError && cause.status === 409 ? 'Копирование отклонено: проверьте опубликованные занятия исходной недели, границы дат и справочники. Обновите версии целевой недели.' : message(cause));
     } finally { busy.current = false; if (mounted.current) setSaving(false); }
   }
 
@@ -189,6 +207,11 @@ export function AdminScheduleEditor() {
         </div>
         {listError && <p role="alert">{listError}</p>}{notice && <p role="status">{notice}</p>}
         {listLoading ? <p role="status">Загрузка версий...</p> : !listFailed && <>
+          {canCopy && sourceWeeks.length > 0 && <div className="classrooms-manager__filters">
+            <label>Копировать из недели<select value={sourceWeekId} disabled={listBlocked} onChange={(event) => setSourceWeekId(event.target.value)}><option value="">Выберите исходную неделю</option>{sourceWeeks.map((item) => <option key={item.id} value={item.id}>Неделя {item.number}: {dateLabel(item.startDate)} – {dateLabel(item.endDate)}</option>)}</select></label>
+            <button type="button" className="classrooms-manager__secondary" disabled={listBlocked || !sourceWeekId} onClick={() => void copyWeek()}>Копировать расписание</button>
+            <p className="classrooms-manager__hint">Копируются опубликованные занятия в новый черновик текущей недели. Исходное расписание не изменяется.</p>
+          </div>}
           {hasDraft && <p className="classrooms-manager__hint">Черновик уже существует. Можно открыть его в списке.</p>}
           {versions.length === 0 ? <p>Версии расписания отсутствуют.</p> : <div className="classrooms-manager__table-wrapper" role="region" aria-label="Таблица версий" tabIndex={0}>
             <table className="classrooms-manager__table"><thead><tr><th scope="col">Версия</th><th scope="col">Статус</th><th scope="col">Занятий</th><th scope="col">Действия</th></tr></thead><tbody>
