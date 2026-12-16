@@ -35,3 +35,15 @@
 .lesson-grid-settings__row { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; }
 .lesson-grid-settings__row label { flex: 1 1 8rem; }
 .lesson-grid-settings__row span { align-self: center; }
+
+/* A textual badge and an outline make conflicts visible without relying on colour alone. */
+.lesson-conflicts { border: 1px solid currentColor; border-radius: .5rem; padding: .85rem; min-width: 0; }
+.lesson-conflicts h4, .lesson-conflicts p { margin: 0 0 .45rem; }
+.lesson-conflicts--warning { border: 2px solid currentColor; }
+.lesson-conflicts summary { cursor: pointer; font-weight: 700; }
+.lesson-conflicts__pairs { display: grid; gap: .8rem; padding-inline-start: 1.3rem; }
+.lesson-conflicts__pair { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); margin-top: .45rem; }
+.lesson-conflicts__pair > div { border: 1px solid currentColor; border-radius: .4rem; padding: .5rem; overflow-wrap: anywhere; }
+.lesson-conflict-badge { display: block; font-weight: 700; text-decoration: underline; }
+.lesson-week__table .lesson-week__card--conflict { border: 3px double #b91c1c; }
+.lesson-conflict-row td:first-child { border-inline-start: 3px solid #b91c1c; }

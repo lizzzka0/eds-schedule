@@ -3,11 +3,14 @@ import { Prisma } from '../../generated/prisma/client.js';
 import type { Lesson, AcademicWeek, Semester, GroupAcademicYear, StudyGroup, Subgroup, Teacher, Discipline, Classroom } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { AdminLessonDto } from './dto/admin-lesson.dto';
+import { findLessonConflicts } from './lesson-conflicts';
+import type { LessonConflict } from './lesson-conflicts';
 
 export interface LessonEditorContext {
   scheduleId: number; startDate: string; endDate: string;
   groups: (GroupAcademicYear & { studyGroup: Pick<StudyGroup, 'id' | 'name' | 'isActive'> })[];
   subgroups: Subgroup[]; teachers: Teacher[]; disciplines: Discipline[]; classrooms: Classroom[]; lessons: Lesson[];
+  conflicts: LessonConflict[];
 }
 
 @Injectable()
@@ -68,7 +71,7 @@ export class AdminLessonsService {
       const disciplines = await tx.discipline.findMany({ orderBy: [{ name: 'asc' }, { id: 'asc' }] });
       const classrooms = await tx.classroom.findMany({ orderBy: [{ number: 'asc' }, { id: 'asc' }] });
       const lessons = await tx.lesson.findMany({ where: { scheduleId }, orderBy: [{ lessonDate: 'asc' }, { startTime: 'asc' }, { id: 'asc' }] });
-      return { scheduleId, startDate: week.startDate.toISOString().slice(0, 10), endDate: week.endDate.toISOString().slice(0, 10), groups, subgroups, teachers, disciplines, classrooms, lessons };
+      return { scheduleId, startDate: week.startDate.toISOString().slice(0, 10), endDate: week.endDate.toISOString().slice(0, 10), groups, subgroups, teachers, disciplines, classrooms, lessons, conflicts: findLessonConflicts(lessons) };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   }
   public async create(scheduleId: number, dto: AdminLessonDto): Promise<Lesson> {

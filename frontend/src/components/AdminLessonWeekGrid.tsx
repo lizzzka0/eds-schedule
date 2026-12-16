@@ -7,6 +7,7 @@ import type { LessonSlot } from './lesson-week-grid';
 interface Props {
   context: AdminLessonContext;
   rows: readonly AdminEditableLesson[];
+  conflictIds: ReadonlySet<number>;
   page: string;
   blocked: boolean;
   shortcuts: readonly LessonSlot[];
@@ -15,7 +16,7 @@ interface Props {
   onAdd: (day: string, slot: LessonSlot) => void;
   onEdit: (row: AdminEditableLesson) => void;
 }
-export function AdminLessonWeekGrid({ context, rows, page, blocked, shortcuts, onShortcutsChange, onPage, onAdd, onEdit }: Props) {
+export function AdminLessonWeekGrid({ context, rows, conflictIds, page, blocked, shortcuts, onShortcutsChange, onPage, onAdd, onEdit }: Props) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const days = gridDays(page, context.endDate);
   const slots = gridSlots(rows, shortcuts);
@@ -40,7 +41,8 @@ export function AdminLessonWeekGrid({ context, rows, page, blocked, shortcuts, o
               const discipline = context.disciplines.find((item) => item.id === row.disciplineId)?.name ?? 'Дисциплина недоступна';
               const subgroup = context.subgroups.find((item) => item.id === row.subgroupId);
               const room = context.classrooms.find((item) => item.id === row.classroomId);
-              return <button key={row.id} type="button" className="lesson-week__card" disabled={gridBlocked} onClick={() => onEdit(row)} aria-label={`Изменить занятие ${row.id}: ${discipline}, ${day}, ${slot.start}`}>
+              return <button key={row.id} type="button" className={conflictIds.has(row.id) ? 'lesson-week__card lesson-week__card--conflict' : 'lesson-week__card'} disabled={gridBlocked} onClick={() => onEdit(row)} aria-label={`Изменить занятие ${row.id}: ${discipline}, ${day}, ${slot.start}`}>
+                {conflictIds.has(row.id) && <span className="lesson-conflict-badge">Есть конфликт</span>}
                 <strong>{discipline}</strong><span>{group ? `${group.studyGroup.name} · ${group.course} курс` : 'Группа недоступна'}{subgroup ? ` · ${subgroup.name}` : ''}</span>
                 <span>{teacher ? [teacher.lastName, teacher.firstName, teacher.middleName].filter(Boolean).join(' ') : 'Преподаватель недоступен'}</span><small>{room ? `Ауд. ${room.number}` : 'Аудитория не назначена'}</small>
               </button>;

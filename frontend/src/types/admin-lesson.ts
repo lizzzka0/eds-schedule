@@ -1,4 +1,5 @@
 import type { AdminLessonType } from './admin-schedule';
+import type { LessonConflict } from '../components/lesson-conflicts';
 export interface AdminLessonInput {
   groupAcademicYearId: number;
   subgroupId: number | null;
@@ -21,4 +22,6 @@ export interface AdminLessonContext {
   readonly disciplines: readonly { id: number; name: string; isActive: boolean }[];
   readonly classrooms: readonly { id: number; number: string; isActive: boolean }[];
   readonly lessons: readonly AdminEditableLesson[];
+  // Older servers may omit the report; the editor can recalculate it from the same snapshot.
+  readonly conflicts?: readonly LessonConflict[];
 }
