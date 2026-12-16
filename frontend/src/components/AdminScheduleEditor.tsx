@@ -220,7 +220,7 @@ export function AdminScheduleEditor({ archiveOnly = false, onInteractionLockChan
     } catch (cause) {
       if (!mounted.current) return;
       if (cause instanceof ApiError && cause.status === 401) setExpired(true);
-      setDetailError(cause instanceof ApiError && cause.status === 409 ? 'Публикация отклонена: проверьте конфликты, наличие занятий и статус версии.' : message(cause));
+      setDetailError(cause instanceof ApiError && cause.status === 409 ? 'Публикация отклонена: проверьте конфликты, наличие занятий, даты, активность справочников и статус версии.' : message(cause));
     } finally { busy.current = false; if (mounted.current) { setSaving(false); setPublishing(false); } }
   }
 

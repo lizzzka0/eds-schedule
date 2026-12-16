@@ -54,7 +54,7 @@ describe('AdminSchedulesService', () => {
     db.lesson.findMany.mockResolvedValue([lesson, { ...lesson, id: 11 }]); await expect(service.publish(3, 7)).rejects.toBeInstanceOf(ConflictException); expect(db.schedule.updateMany).not.toHaveBeenCalled();
   });
   it('BE-549: архивирует старую публикацию и публикует черновик в транзакции', async () => {
-    const published = { ...row, status: 'PUBLISHED', publishedById: 7 }; db.lesson.findMany.mockResolvedValue([lesson]); db.schedule.update.mockResolvedValue(published);
+    const published = { ...row, status: 'PUBLISHED', publishedById: 7 }; db.schedule.findUnique.mockResolvedValue({ ...row, academicWeek: copySourceWeek }); db.lesson.findMany.mockResolvedValue([copyLesson]); db.schedule.update.mockResolvedValue(published);
     await expect(service.publish(3, 7)).resolves.toEqual(published);
     expect(db.schedule.updateMany).toHaveBeenCalledWith({ where: { academicWeekId: 2, status: 'PUBLISHED' }, data: { status: 'ARCHIVED' } });
     expect(db.schedule.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 3 }, data: { status: 'PUBLISHED', publishedAt: expect.any(Date), publishedById: 7 } }));
@@ -151,5 +151,36 @@ describe('AdminSchedulesService', () => {
     await service.clearPastWeek(2); expect(db.lesson.deleteMany).not.toHaveBeenCalled(); expect(db.schedule.deleteMany).not.toHaveBeenCalled();
     db.$transaction.mockRejectedValueOnce(error('P2034'));
     await expect(service.clearPastWeek(2)).rejects.toBeInstanceOf(ConflictException);
+  });
+  it('BE-563: повторно проверяет даты и время перед публикацией', async () => {
+    db.schedule.findUnique.mockResolvedValue({ ...row, academicWeek: copySourceWeek });
+    for (const invalid of [{ ...copyLesson, lessonDate: new Date('2027-09-08') }, { ...copyLesson, endTime: copyLesson.startTime }]) {
+      db.lesson.findMany.mockResolvedValueOnce([invalid]);
+      await expect(service.publish(3, 7)).rejects.toBeInstanceOf(ConflictException);
+    }
+    expect(db.schedule.updateMany).not.toHaveBeenCalled(); expect(db.schedule.update).not.toHaveBeenCalled();
+  });
+  it('BE-564: отклоняет публикацию после деактивации справочных записей', async () => {
+    db.schedule.findUnique.mockResolvedValue({ ...row, academicWeek: copySourceWeek });
+    const invalidRows = [
+      { ...copyLesson, teacher: { isActive: false } },
+      { ...copyLesson, discipline: { isActive: false } },
+      { ...copyLesson, groupAcademicYear: { ...copyLesson.groupAcademicYear, studyGroup: { isActive: false } } },
+      { ...copyLesson, classroomId: 5, classroom: { isActive: false } },
+      { ...copyLesson, subgroupId: 6, subgroup: { studyGroupId: 4, isActive: false } },
+    ];
+    for (const invalid of invalidRows) {
+      db.lesson.findMany.mockResolvedValueOnce([invalid]);
+      await expect(service.publish(3, 7)).rejects.toBeInstanceOf(ConflictException);
+    }
+    expect(db.schedule.updateMany).not.toHaveBeenCalled(); expect(db.schedule.update).not.toHaveBeenCalled();
+  });
+  it('BE-565: отклоняет группу другого года и подгруппу другой группы', async () => {
+    db.schedule.findUnique.mockResolvedValue({ ...row, academicWeek: copySourceWeek });
+    for (const invalid of [{ ...copyLesson, groupAcademicYear: { ...copyLesson.groupAcademicYear, academicYearId: 10 } }, { ...copyLesson, subgroupId: 6, subgroup: { studyGroupId: 8, isActive: true } }]) {
+      db.lesson.findMany.mockResolvedValueOnce([invalid]);
+      await expect(service.publish(3, 7)).rejects.toBeInstanceOf(ConflictException);
+    }
+    expect(db.schedule.updateMany).not.toHaveBeenCalled(); expect(db.schedule.update).not.toHaveBeenCalled();
   });
 });

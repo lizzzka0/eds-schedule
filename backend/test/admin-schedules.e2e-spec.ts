@@ -235,4 +235,19 @@ describe('AdminSchedules — интеграционное тестировани
       if (y) await prisma.academicYear.deleteMany({ where: { id: y } });
     }
   });
+  it('INT-274: сохраняет действующую публикацию при деактивации преподавателя черновика', async () => {
+    const response = await api('post').send({ academicWeekId: weekId }).expect(201);
+    const id = Number(response.body.id);
+    const original = await prisma.lesson.findFirstOrThrow({ where: { scheduleId: publishedId } });
+    try {
+      await prisma.teacher.update({ where: { id: teacherId }, data: { isActive: false } });
+      await api('post', `${endpoint}/${id}/publish`).expect(409);
+      expect((await prisma.schedule.findUniqueOrThrow({ where: { id } })).status).toBe('DRAFT');
+      expect((await prisma.schedule.findUniqueOrThrow({ where: { id: publishedId } })).status).toBe('PUBLISHED');
+      expect(await prisma.lesson.count({ where: { scheduleId: id } })).toBe(1);
+      expect(await prisma.lesson.findUnique({ where: { id: original.id } })).not.toBeNull();
+    } finally {
+      await prisma.teacher.update({ where: { id: teacherId }, data: { isActive: true } });
+    }
+  });
 });

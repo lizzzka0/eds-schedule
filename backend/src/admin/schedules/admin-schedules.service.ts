@@ -53,12 +53,22 @@ export class AdminSchedulesService {
   public async publish(id: number, userId: number): Promise<ScheduleSummary> {
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const draft = await tx.schedule.findUnique({ where: { id } });
+        const draft = await tx.schedule.findUnique({ where: { id }, include: { academicWeek: { include: { semester: { select: { academicYearId: true } } } } } });
         if (!draft) throw new NotFoundException('Версия расписания не найдена');
         if (draft.status !== 'DRAFT') throw new ConflictException('Публиковать можно только черновик');
-        const lessons = await tx.lesson.findMany({ where: { scheduleId: id } });
+        const lessons = await tx.lesson.findMany({ where: { scheduleId: id }, include: { groupAcademicYear: { include: { studyGroup: true } }, subgroup: true, teacher: true, discipline: true, classroom: true } });
         if (!lessons.length) throw new ConflictException('Черновик не содержит занятий');
         if (findLessonConflicts(lessons).length) throw new ConflictException('Устраните конфликты расписания перед публикацией');
+        // Справочники могли измениться после сохранения или копирования черновика.
+        const week = draft.academicWeek;
+        for (const lesson of lessons) {
+          if (lesson.lessonDate < week.startDate || lesson.lessonDate > week.endDate || lesson.startTime >= lesson.endTime) {
+            throw new ConflictException('Проверьте даты и время занятий перед публикацией');
+          }
+          if (lesson.groupAcademicYear.academicYearId !== week.semester.academicYearId || !lesson.groupAcademicYear.studyGroup.isActive || !lesson.teacher.isActive || !lesson.discipline.isActive || (lesson.subgroup && (!lesson.subgroup.isActive || lesson.subgroup.studyGroupId !== lesson.groupAcademicYear.studyGroupId)) || (lesson.classroom && !lesson.classroom.isActive)) {
+            throw new ConflictException('В черновике есть неактивные или некорректные справочные данные');
+          }
+        }
         await tx.schedule.updateMany({ where: { academicWeekId: draft.academicWeekId, status: 'PUBLISHED' }, data: { status: 'ARCHIVED' } });
         return tx.schedule.update({ where: { id }, data: { status: 'PUBLISHED', publishedAt: new Date(), publishedById: userId }, select: summarySelect });
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
@@ -68,7 +78,6 @@ export class AdminSchedulesService {
     }
   }
 
-  // Копирование только действующей публикации в свободную неделю того же семестра.
   // Удаление черновика не затрагивает действующую публикацию.
   public async removeDraft(id: number): Promise<void> {
     try {
@@ -105,6 +114,7 @@ export class AdminSchedulesService {
     }
   }
 
+  // Копирование только действующей публикации в свободную неделю того же семестра.
   public async copyWeek(sourceWeekId: number, targetWeekId: number, userId: number): Promise<ScheduleSummary> {
     if (sourceWeekId === targetWeekId) throw new ConflictException('Выберите другую учебную неделю');
     try {
