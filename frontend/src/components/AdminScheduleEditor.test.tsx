@@ -6,7 +6,7 @@ import * as api from '../api/admin-schedules';
 import * as periodApi from '../api/admin-academic-periods';
 import type { AdminScheduleSummary, AdminScheduleLesson } from '../types/admin-schedule';
 vi.mock('./AdminLessonEditor', () => ({ AdminLessonEditor: () => <section aria-label="Управление занятиями" /> }));
-vi.mock('../api/admin-schedules', () => ({ fetchAdminSchedules: vi.fn(), fetchAdminSchedule: vi.fn(), createAdminSchedule: vi.fn() }));
+vi.mock('../api/admin-schedules', () => ({ fetchAdminSchedules: vi.fn(), fetchAdminSchedule: vi.fn(), createAdminSchedule: vi.fn(), publishAdminSchedule: vi.fn() }));
 vi.mock('../api/admin-academic-periods', () => ({ fetchAdminYears: vi.fn(), fetchAdminSemesters: vi.fn(), fetchAdminWeeks: vi.fn() }));
 const mock = vi.mocked(api); const periods = vi.mocked(periodApi);
 const year = { id: 1, name: '2027/2028', startDate: '2027-09-01', endDate: '2028-08-31' };
@@ -70,5 +70,45 @@ describe('AdminScheduleEditor', () => {
   it('FE-597: не позволяет редактировать опубликованную версию', async () => { mock.fetchAdminSchedules.mockResolvedValue([published]); mock.fetchAdminSchedule.mockResolvedValue({ ...published, lessons: [lesson] }); await selectWeek(); await screen.findByRole('button', { name: 'Открыть версию 2' }); click('Открыть версию 2'); await screen.findByRole('region', { name: 'Таблица занятий' }); expect(screen.queryByRole('button', { name: 'Управлять занятиями' })).not.toBeInTheDocument(); });
 
 it('FE-616: переключает соседние недели в рамках семестра', async () => { await selectWeek(); await screen.findByText('Версии расписания отсутствуют.'); expect(button('Предыдущая неделя')).toBeDisabled(); await act(async () => { click('Следующая неделя'); }); await waitFor(() => expect(mock.fetchAdminSchedules).toHaveBeenCalledWith(4, expect.any(AbortSignal))); expect(screen.getByLabelText('Учебная неделя')).toHaveValue('4'); expect(button('Следующая неделя')).toBeDisabled(); });
+  it('FE-657: показывает предварительный просмотр черновика и возвращает редактор', async () => {
+    mock.fetchAdminSchedules.mockResolvedValue([draft]); mock.fetchAdminSchedule.mockResolvedValue({ ...draft, lessons: [lesson] });
+    await selectWeek(); await screen.findByRole('region', { name: 'Управление занятиями' });
+    click('Предпросмотр'); expect(screen.getByRole('region', { name: 'Таблица занятий' })).toHaveTextContent('Богословие');
+    expect(screen.queryByRole('region', { name: 'Управление занятиями' })).not.toBeInTheDocument();
+    click('Вернуться к редактированию'); expect(screen.getByRole('region', { name: 'Управление занятиями' })).toBeInTheDocument();
+  });
+  it('FE-658: отменяет публикацию при отказе от подтверждения', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    try {
+      mock.fetchAdminSchedules.mockResolvedValue([draft]); mock.fetchAdminSchedule.mockResolvedValue({ ...draft, lessons: [lesson] });
+      await selectWeek(); await screen.findByRole('region', { name: 'Управление занятиями' });
+      click('Опубликовать'); expect(confirm).toHaveBeenCalledTimes(1); expect(mock.publishAdminSchedule).not.toHaveBeenCalled();
+    } finally { confirm.mockRestore(); }
+  });
+  it('FE-659: публикует черновик и обновляет состояние версии', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const next: AdminScheduleSummary = { ...draft, status: 'PUBLISHED', publishedAt: '2027-09-01T00:00:00Z', publishedById: 1, _count: { lessons: 1 } };
+    try {
+      mock.fetchAdminSchedules.mockResolvedValueOnce([draft]).mockResolvedValue([next]);
+      mock.fetchAdminSchedule.mockResolvedValueOnce({ ...draft, lessons: [lesson] }).mockResolvedValue({ ...next, lessons: [lesson] });
+      mock.publishAdminSchedule.mockResolvedValue(next);
+      await selectWeek(); await screen.findByRole('region', { name: 'Управление занятиями' });
+      click('Опубликовать'); expect(await screen.findByText('Расписание опубликовано.')).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'Версия 3 — Опубликовано' })).toBeInTheDocument();
+      expect(mock.publishAdminSchedule).toHaveBeenCalledWith(draft.id);
+      expect(screen.queryByRole('region', { name: 'Управление занятиями' })).not.toBeInTheDocument();
+      expect(button('Внести изменения')).toBeEnabled();
+    } finally { confirm.mockRestore(); }
+  });
+  it('FE-660: показывает отказ сервера и сохраняет доступ к черновику', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      mock.fetchAdminSchedules.mockResolvedValue([draft]); mock.fetchAdminSchedule.mockResolvedValue({ ...draft, lessons: [lesson] });
+      mock.publishAdminSchedule.mockRejectedValue(new ApiError(409, 'Conflict'));
+      await selectWeek(); await screen.findByRole('region', { name: 'Управление занятиями' });
+      click('Опубликовать'); expect(await screen.findByRole('alert')).toHaveTextContent('Публикация отклонена');
+      click('Вернуться к редактированию'); expect(screen.getByRole('region', { name: 'Управление занятиями' })).toBeInTheDocument();
+    } finally { confirm.mockRestore(); }
+  });
   it('FE-617: сохраняет просмотр опубликованной версии при наличии черновика', async () => { mock.fetchAdminSchedules.mockResolvedValue([draft, published]); mock.fetchAdminSchedule.mockImplementation(async (id) => id === draft.id ? { ...draft, lessons: [] } : { ...published, lessons: [lesson] }); await selectWeek(); await screen.findByRole('region', { name: 'Управление занятиями' }); click('Открыть версию 2'); await screen.findByRole('region', { name: 'Таблица занятий' }); expect(screen.queryByRole('region', { name: 'Управление занятиями' })).not.toBeInTheDocument(); });
 });

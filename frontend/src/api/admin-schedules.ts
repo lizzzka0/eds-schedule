@@ -3,6 +3,11 @@ import type { AdminScheduleSummary, AdminScheduleDetail } from '../types/admin-s
 
 const endpoint = '/api/admin/schedules';
 
+export async function publishAdminSchedule(id: number): Promise<AdminScheduleSummary> {
+  const response = await apiAuthenticatedRequest(`${endpoint}/${id}/publish`, { method: 'POST' });
+  return (await response.json()) as AdminScheduleSummary;
+}
+
 export async function fetchAdminSchedules(academicWeekId: number, signal?: AbortSignal): Promise<AdminScheduleSummary[]> {
   const response = await apiAuthenticatedRequest(`${endpoint}?academicWeekId=${academicWeekId}`, { method: 'GET', signal });
   return (await response.json()) as AdminScheduleSummary[];

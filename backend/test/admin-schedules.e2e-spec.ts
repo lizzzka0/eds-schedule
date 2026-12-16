@@ -100,11 +100,45 @@ describe('AdminSchedules — интеграционное тестировани
 
   it('INT-237: создаёт первую версию и игнорирует авторство и статус из тела', async () => { const response = await api('post').send({ academicWeekId: emptyWeekId, createdById: 999, status: 'PUBLISHED', version: 99 }).expect(201); expect(response.body).toEqual(expect.objectContaining({ academicWeekId: emptyWeekId, version: 1, status: 'DRAFT', createdById: userId, publishedAt: null, publishedById: null, _count: { lessons: 0 } })); const saved = await prisma.schedule.findUniqueOrThrow({ where: { id: Number(response.body.id) } }); expect(saved.createdById).toBe(userId); });
 
-  it('INT-238: создаёт новый черновик после опубликованной версии и не меняет её', async () => { const response = await api('post').send({ academicWeekId: weekId }).expect(201); expect(response.body).toEqual(expect.objectContaining({ version: 3, status: 'DRAFT', _count: { lessons: 0 } })); expect((await prisma.schedule.findUniqueOrThrow({ where: { id: publishedId } })).status).toBe('PUBLISHED'); await api('get', `${endpoint}/${Number(response.body.id)}`).expect(200); });
+  it('INT-238: создаёт новый черновик после опубликованной версии и не меняет её', async () => { const response = await api('post').send({ academicWeekId: weekId }).expect(201); expect(response.body).toEqual(expect.objectContaining({ version: 3, status: 'DRAFT', _count: { lessons: 1 } })); expect((await prisma.schedule.findUniqueOrThrow({ where: { id: publishedId } })).status).toBe('PUBLISHED'); await api('get', `${endpoint}/${Number(response.body.id)}`).expect(200); });
 
   it('INT-239: отклоняет повторное создание черновика и неверное тело', async () => { await api('post').send({ academicWeekId: 0 }).expect(400); await api('post').send({ academicWeekId: '1' }).expect(400); await api('post').send({ academicWeekId: emptyWeekId }).expect(201); await api('post').send({ academicWeekId: emptyWeekId }).expect(409); expect(await prisma.schedule.count({ where: { academicWeekId: emptyWeekId, status: 'DRAFT' } })).toBe(1); });
 
   it('INT-240: согласует параллельное создание черновиков', async () => { const results = await Promise.all([api('post').send({ academicWeekId: emptyWeekId }), api('post').send({ academicWeekId: emptyWeekId })]); expect(results.map((item) => item.status).sort((a, b) => a - b)).toEqual([201, 409]); expect(await prisma.schedule.count({ where: { academicWeekId: emptyWeekId, status: 'DRAFT' } })).toBe(1); });
 
-  it('INT-241: не раскрывает черновые занятия в публичном API', async () => { const result = await api('post').send({ academicWeekId: weekId }).expect(201); const draftId = Number(result.body.id); await addLesson(draftId); const detail = await api('get', `${endpoint}/${draftId}`).expect(200); expect(detail.body.lessons).toHaveLength(1); const publicResponse = await request(app.getHttpServer()).get(`/api/lessons?academicWeekId=${weekId}`).expect(200); expect(publicResponse.body).toHaveLength(1); });
+  it('INT-241: не раскрывает черновые занятия в публичном API', async () => { const result = await api('post').send({ academicWeekId: weekId }).expect(201); const draftId = Number(result.body.id); const detail = await api('get', `${endpoint}/${draftId}`).expect(200); expect(detail.body.lessons).toHaveLength(1); const publicResponse = await request(app.getHttpServer()).get(`/api/lessons?academicWeekId=${weekId}`).expect(200); expect(publicResponse.body).toHaveLength(1); const source = await prisma.lesson.findFirstOrThrow({ where: { scheduleId: publishedId } }); expect(publicResponse.body).toEqual([expect.objectContaining({ id: source.id })]); });
+
+  it('INT-262: требует авторизацию и CSRF при публикации', async () => {
+    await request(app.getHttpServer()).post(`${endpoint}/${publishedId}/publish`).set('Origin', origin).expect(401);
+    await request(app.getHttpServer()).post(`${endpoint}/${publishedId}/publish`).set('Cookie', cookie).expect(403);
+  });
+  it('INT-263: не публикует пустой черновик', async () => {
+    const result = await api('post').send({ academicWeekId: emptyWeekId }).expect(201); const id = Number(result.body.id);
+    await api('post', `${endpoint}/${id}/publish`).expect(409);
+    expect((await prisma.schedule.findUniqueOrThrow({ where: { id } })).status).toBe('DRAFT');
+  });
+  it('INT-264: не заменяет действующую версию при конфликтах', async () => {
+    const result = await api('post').send({ academicWeekId: weekId }).expect(201); const id = Number(result.body.id);
+    await addLesson(id); await api('post', `${endpoint}/${id}/publish`).expect(409);
+    expect((await prisma.schedule.findUniqueOrThrow({ where: { id: publishedId } })).status).toBe('PUBLISHED');
+    expect((await prisma.schedule.findUniqueOrThrow({ where: { id } })).status).toBe('DRAFT');
+  });
+  it('INT-265: заменяет публикацию, сохраняет архив и меняет публичную выдачу', async () => {
+    const result = await api('post').send({ academicWeekId: weekId }).expect(201); const id = Number(result.body.id);
+    try {
+      const copied = await prisma.lesson.findFirstOrThrow({ where: { scheduleId: id } });
+      const response = await api('post', `${endpoint}/${id}/publish`).expect(201);
+      expect(response.body).toEqual(expect.objectContaining({ id, status: 'PUBLISHED', publishedById: userId, _count: { lessons: 1 } }));
+      expect((await prisma.schedule.findUniqueOrThrow({ where: { id: publishedId } })).status).toBe('ARCHIVED');
+      expect(await prisma.lesson.count({ where: { scheduleId: publishedId } })).toBe(1);
+      expect(await prisma.schedule.count({ where: { academicWeekId: weekId, status: 'PUBLISHED' } })).toBe(1);
+      const publicResponse = await request(app.getHttpServer()).get(`/api/lessons?academicWeekId=${weekId}`).expect(200);
+      expect(publicResponse.body).toEqual([expect.objectContaining({ id: copied.id })]);
+      await api('post', `${endpoint}/${id}/publish`).expect(409);
+    } finally {
+      // Восстанавливаем только собственные тестовые записи для независимости сценариев.
+      await prisma.lesson.deleteMany({ where: { scheduleId: id } }); await prisma.schedule.deleteMany({ where: { id } });
+      await prisma.schedule.update({ where: { id: publishedId }, data: { status: 'PUBLISHED' } });
+    }
+  });
 });

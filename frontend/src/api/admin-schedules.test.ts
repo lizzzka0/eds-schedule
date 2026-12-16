@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule } from './admin-schedules';
+import { fetchAdminSchedules, fetchAdminSchedule, createAdminSchedule, publishAdminSchedule } from './admin-schedules';
 const base = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const row = { id: 3, academicWeekId: 2, version: 1, status: 'DRAFT' };
 const mock = vi.fn<typeof fetch>();
@@ -19,5 +19,10 @@ describe('API редактора расписания', () => {
 
   it('FE-558: передаёт отсутствие авторизации', async () => { mock.mockResolvedValue(response({}, 401)); await expect(fetchAdminSchedules(2)).rejects.toMatchObject({ status: 401 }); });
 
+  it('FE-661: публикует версию с авторизацией и без пользовательского авторства', async () => {
+    const result = { ...row, status: 'PUBLISHED' }; mock.mockResolvedValue(response(result, 201));
+    await expect(publishAdminSchedule(3)).resolves.toEqual(result);
+    expect(mock).toHaveBeenCalledWith(`${base}/api/admin/schedules/3/publish`, { method: 'POST', credentials: 'include' });
+  });
   it('FE-559: передаёт ошибку сети', async () => { const cause = new Error('offline'); mock.mockRejectedValue(cause); await expect(fetchAdminSchedule(3)).rejects.toBe(cause); });
 });

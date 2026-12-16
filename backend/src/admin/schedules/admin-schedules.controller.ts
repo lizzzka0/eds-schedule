@@ -23,6 +23,12 @@ export class AdminSchedulesController {
     return this.service.findOne(AdminScheduleDto.parseId(id));
   }
 
+  @Post(':id/publish')
+  @Header('Cache-Control', 'no-store')
+  public async publish(@Param('id') id: string, @Req() request: AuthenticatedRequest): Promise<ScheduleSummary> {
+    return this.service.publish(AdminScheduleDto.parseId(id), request.authUser.id);
+  }
+
   @Post()
   @Header('Cache-Control', 'no-store')
   public async create(@Body() body: unknown, @Req() request: AuthenticatedRequest): Promise<ScheduleSummary> {

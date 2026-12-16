@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service';
+import { findLessonConflicts } from '../lessons/lesson-conflicts';
 import type { AdminScheduleDto } from './dto/admin-schedule.dto';
 
 // Одинаковый контракт метаданных для списка, просмотра и создания версии.
@@ -49,6 +50,24 @@ export class AdminSchedulesService {
     return schedule;
   }
 
+  public async publish(id: number, userId: number): Promise<ScheduleSummary> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const draft = await tx.schedule.findUnique({ where: { id } });
+        if (!draft) throw new NotFoundException('Версия расписания не найдена');
+        if (draft.status !== 'DRAFT') throw new ConflictException('Публиковать можно только черновик');
+        const lessons = await tx.lesson.findMany({ where: { scheduleId: id } });
+        if (!lessons.length) throw new ConflictException('Черновик не содержит занятий');
+        if (findLessonConflicts(lessons).length) throw new ConflictException('Устраните конфликты расписания перед публикацией');
+        await tx.schedule.updateMany({ where: { academicWeekId: draft.academicWeekId, status: 'PUBLISHED' }, data: { status: 'ARCHIVED' } });
+        return tx.schedule.update({ where: { id }, data: { status: 'PUBLISHED', publishedAt: new Date(), publishedById: userId }, select: summarySelect });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2034', 'P2002', 'P2003', 'P2025'].includes(error.code)) throw new ConflictException('Данные изменились. Обновите расписание');
+      throw error;
+    }
+  }
+
   public async create(dto: AdminScheduleDto, userId: number): Promise<ScheduleSummary> {
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -59,7 +78,13 @@ export class AdminSchedulesService {
         const version = (latest?.version ?? 0) + 1;
         if (version > 2147483647) throw new ConflictException('Достигнут предел номера версии');
         // Автор определяется только по действующему сеансу. Публикация здесь невозможна.
-        return tx.schedule.create({ data: { academicWeekId: dto.academicWeekId, version, status: 'DRAFT', createdById: userId }, select: summarySelect });
+        const published = await tx.schedule.findFirst({ where: { academicWeekId: dto.academicWeekId, status: 'PUBLISHED' }, include: { lessons: true } });
+        const created = await tx.schedule.create({ data: { academicWeekId: dto.academicWeekId, version, status: 'DRAFT', createdById: userId }, select: summarySelect });
+        if (published?.lessons.length) {
+          await tx.lesson.createMany({ data: published.lessons.map((lesson) => ({ scheduleId: created.id, groupAcademicYearId: lesson.groupAcademicYearId, subgroupId: lesson.subgroupId, teacherId: lesson.teacherId, disciplineId: lesson.disciplineId, classroomId: lesson.classroomId, lessonDate: lesson.lessonDate, startTime: lesson.startTime, endTime: lesson.endTime, lessonType: lesson.lessonType })) });
+          return tx.schedule.findUniqueOrThrow({ where: { id: created.id }, select: summarySelect });
+        }
+        return created;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
