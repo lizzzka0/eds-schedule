@@ -30,6 +30,21 @@ describe('API редактора расписания', () => {
     expect(mock).toHaveBeenCalledWith(`${base}/api/admin/schedules/copy/1/2`, { method: 'POST', credentials: 'include' });
   });
 
+  it('FE-686: сохраняет причину отказа копирования из ответа 409', async () => {
+    const reason = 'В исходном расписании есть неактивные или некорректные справочные данные';
+    mock.mockResolvedValue(response({ message: reason, statusCode: 409 }, 409));
+    await expect(copyAdminSchedule(1, 2)).rejects.toMatchObject({ status: 409, message: 'Ошибка выполнения запроса: HTTP 409', conflictReason: reason });
+  });
+  it('FE-687: сохраняет общую ошибку при отсутствующей или повреждённой причине', async () => {
+    mock.mockResolvedValueOnce(new Response('not json', { status: 409 }));
+    mock.mockResolvedValueOnce(response({ message: ['не строка'] }, 409));
+    await expect(copyAdminSchedule(1, 2)).rejects.toMatchObject({ status: 409, conflictReason: undefined });
+    await expect(copyAdminSchedule(1, 2)).rejects.toMatchObject({ status: 409, conflictReason: undefined });
+  });
+  it('FE-688: не передаёт детали ответа при ошибке 500', async () => {
+    mock.mockResolvedValue(response({ message: 'internal detail' }, 500));
+    await expect(publishAdminSchedule(3)).rejects.toMatchObject({ status: 500, message: 'Ошибка выполнения запроса: HTTP 500', conflictReason: undefined });
+  });
   it('FE-667: удаляет выбранный черновик авторизованным запросом', async () => {
     mock.mockResolvedValue(new Response(null, { status: 204 })); await expect(removeAdminDraft(3)).resolves.toBeUndefined();
     expect(mock).toHaveBeenCalledWith(`${base}/api/admin/schedules/3`, { method: 'DELETE', credentials: 'include' });

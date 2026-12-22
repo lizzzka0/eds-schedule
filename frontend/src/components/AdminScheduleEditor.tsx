@@ -21,6 +21,34 @@ function message(cause: unknown): string {
   }
   return 'Не удалось выполнить операцию. Проверьте подключение к серверу.';
 }
+// Показываем только известные пользовательские сообщения сервера, а не произвольные детали ошибок.
+const scheduleConflictReasons = new Set([
+  'Выберите другую учебную неделю',
+  'Копирование доступно только в пределах одного семестра',
+  'В целевой неделе уже есть черновик или публикация',
+  'В исходной неделе нет опубликованных занятий',
+  'Не все занятия помещаются в границы целевой недели',
+  'В исходном расписании есть неактивные или некорректные справочные данные',
+  'Достигнут предел номера версии',
+  'Данные изменились. Обновите расписание',
+  'Публиковать можно только черновик',
+  'Черновик не содержит занятий',
+  'Устраните конфликты расписания перед публикацией',
+  'Проверьте даты и время занятий перед публикацией',
+  'В черновике есть неактивные или некорректные справочные данные',
+]);
+function scheduleConflictMessage(cause: unknown, operation: 'copy' | 'publish'): string {
+  if (!(cause instanceof ApiError) || cause.status !== 409) return message(cause);
+  const knownReason = cause.conflictReason && scheduleConflictReasons.has(cause.conflictReason) ? cause.conflictReason : undefined;
+  if (operation === 'copy') {
+    return knownReason
+      ? `Копирование отклонено: ${knownReason}. Исходное расписание не изменено.`
+      : 'Копирование отклонено: следующая неделя может быть занята, либо занятия не подходят по датам или справочникам. Исходное расписание не изменено.';
+  }
+  return knownReason
+    ? `Публикация отклонена: ${knownReason}. Черновик сохранён.`
+    : 'Публикация отклонена: проверьте конфликты, наличие занятий, даты, активность справочников и статус версии.';
+}
 function dateLabel(date: string): string { return date.slice(0, 10).split('-').reverse().join('.'); }
 
 export function AdminScheduleEditor({ archiveOnly = false, onInteractionLockChange }: { readonly archiveOnly?: boolean; readonly onInteractionLockChange?: (locked: boolean) => void } = {}) {
@@ -183,7 +211,7 @@ export function AdminScheduleEditor({ archiveOnly = false, onInteractionLockChan
     } catch (cause) {
       if (!mounted.current) return;
       if (cause instanceof ApiError && cause.status === 401) setExpired(true);
-      setListError(cause instanceof ApiError && cause.status === 409 ? 'Копирование отклонено: следующая неделя может быть занята, либо занятия не подходят по датам или справочникам. Исходное расписание не изменено.' : message(cause));
+      setListError(scheduleConflictMessage(cause, 'copy'));
     } finally { busy.current = false; if (mounted.current) setSaving(false); }
   }
 
@@ -220,7 +248,7 @@ export function AdminScheduleEditor({ archiveOnly = false, onInteractionLockChan
     } catch (cause) {
       if (!mounted.current) return;
       if (cause instanceof ApiError && cause.status === 401) setExpired(true);
-      setDetailError(cause instanceof ApiError && cause.status === 409 ? 'Публикация отклонена: проверьте конфликты, наличие занятий, даты, активность справочников и статус версии.' : message(cause));
+      setDetailError(scheduleConflictMessage(cause, 'publish'));
     } finally { busy.current = false; if (mounted.current) { setSaving(false); setPublishing(false); } }
   }
 

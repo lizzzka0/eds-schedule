@@ -156,6 +156,46 @@ it('FE-616: переключает соседние недели в рамках
     } finally { confirm.mockRestore(); }
   });
 
+  it('FE-689: показывает точную причину отказа копирования и сохраняет исходную неделю', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      const reason = 'В исходном расписании есть неактивные или некорректные справочные данные';
+      mock.fetchAdminSchedules.mockResolvedValue([published]);
+      mock.copyAdminSchedule.mockRejectedValue(new ApiError(409, 'Conflict', reason));
+      await selectWeek(); await screen.findByRole('button', { name: 'Копировать на следующую неделю' });
+      click('Копировать на следующую неделю');
+      expect(await screen.findByRole('alert')).toHaveTextContent(`Копирование отклонено: ${reason}.`);
+      expect(screen.getByLabelText('Учебная неделя')).toHaveValue('3');
+      expect(button('Копировать на следующую неделю')).toBeEnabled();
+    } finally { confirm.mockRestore(); }
+  });
+  it('FE-690: показывает точную причину отказа публикации и сохраняет черновик', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      const reason = 'В черновике есть неактивные или некорректные справочные данные';
+      mock.fetchAdminSchedules.mockResolvedValue([draft]);
+      mock.fetchAdminSchedule.mockResolvedValue({ ...draft, lessons: [lesson] });
+      mock.publishAdminSchedule.mockRejectedValue(new ApiError(409, 'Conflict', reason));
+      await selectWeek(); await screen.findByRole('region', { name: 'Управление занятиями' });
+      click('Опубликовать');
+      expect(await screen.findByRole('alert')).toHaveTextContent(`Публикация отклонена: ${reason}.`);
+      click('Вернуться к редактированию');
+      expect(screen.getByRole('region', { name: 'Управление занятиями' })).toBeInTheDocument();
+    } finally { confirm.mockRestore(); }
+  });
+  it('FE-691: не выводит неизвестные детали ответа сервера в интерфейсе', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      mock.fetchAdminSchedules.mockResolvedValue([published]);
+      mock.copyAdminSchedule.mockRejectedValue(new ApiError(409, 'Conflict', 'unknown internal detail'));
+      await selectWeek(); await screen.findByRole('button', { name: 'Копировать на следующую неделю' });
+      click('Копировать на следующую неделю');
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('Копирование отклонено');
+      expect(alert).not.toHaveTextContent('unknown internal detail');
+    } finally { confirm.mockRestore(); }
+  });
+
   it('FE-669: скрывает архив по умолчанию и раскрывает историю с датой публикации', async () => {
     mock.fetchAdminSchedules.mockResolvedValue([archived, published]); await selectWeek();
     await screen.findByRole('button', { name: 'Показать историю версий (1)' });

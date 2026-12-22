@@ -4,15 +4,18 @@ const API_URL =
 
 export class ApiError extends Error {
   public readonly status: number;
+  public readonly conflictReason: string | undefined;
 
   constructor(
     status: number,
     message: string,
+    conflictReason?: string,
   ) {
     super(message);
 
     this.name = 'ApiError';
     this.status = status;
+    this.conflictReason = conflictReason;
   }
 }
 
@@ -75,9 +78,21 @@ export async function apiAuthenticatedRequest(
   );
 
   if (!response.ok) {
+    let conflictReason: string | undefined;
+    if (response.status === 409) {
+      try {
+        const body: unknown = await response.json();
+        if (typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string') {
+          conflictReason = body.message;
+        }
+      } catch {
+        // Пустой, повреждённый или не-JSON ответ: сохраняем общую HTTP-ошибку.
+      }
+    }
     throw new ApiError(
       response.status,
       `Ошибка выполнения запроса: HTTP ${response.status}`,
+      conflictReason,
     );
   }
 
