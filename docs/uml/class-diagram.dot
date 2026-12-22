@@ -1,0 +1,35 @@
+digraph UML {
+graph [rankdir=TB, bgcolor="white", fontname="DejaVu Sans", fontsize=18, labelloc=t, labeljust=c, nodesep=0.36, ranksep=0.78, pad=0.25, splines=polyline];
+label="Ключевые классы серверной части — расписание";
+node [shape=plain, fontname="DejaVu Sans", fontsize=11];
+edge [fontname="DejaVu Sans", fontsize=9, color="#516479", fontcolor="#394b60", arrowsize=0.8];
+SC [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#eaf1f7"><FONT POINT-SIZE="9">&#171;controller&#187;</FONT><BR/><B>AdminSchedulesController</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ findAll()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ findOne()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ create()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ publish()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ copyWeek()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ removeDraft()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ clearPastWeek()</TD></TR></TABLE>>];
+LC [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#eaf1f7"><FONT POINT-SIZE="9">&#171;controller&#187;</FONT><BR/><B>AdminLessonsController</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ findContext()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ create()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ update()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ remove()</TD></TR></TABLE>>];
+PC [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#eaf1f7"><FONT POINT-SIZE="9">&#171;controller&#187;</FONT><BR/><B>LessonsController</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ findAll()</TD></TR></TABLE>>];
+CC [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#eaf1f7"><FONT POINT-SIZE="9">&#171;controller&#187;</FONT><BR/><B>CalendarController</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ exportCalendar()</TD></TR></TABLE>>];
+SS [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#edf5ed"><FONT POINT-SIZE="9">&#171;service&#187;</FONT><BR/><B>AdminSchedulesService</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ create()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ publish()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ copyWeek()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ removeDraft()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ clearPastWeek()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">− requireWeek()</TD></TR></TABLE>>];
+LS [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#edf5ed"><FONT POINT-SIZE="9">&#171;service&#187;</FONT><BR/><B>AdminLessonsService</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ findContext()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ create()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ update()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ remove()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">− requireDraft()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">− validate()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">− write&lt;T&gt;()</TD></TR></TABLE>>];
+PS [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#edf5ed"><FONT POINT-SIZE="9">&#171;service&#187;</FONT><BR/><B>LessonsService</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ findAll(filters): Promise&lt;Lesson[]&gt;</TD></TR></TABLE>>];
+CS [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#edf5ed"><FONT POINT-SIZE="9">&#171;service&#187;</FONT><BR/><B>ICalendarService</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ generate(lessons): string</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">− createEvent()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">− toUtcDate()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">− escapeText()</TD></TR></TABLE>>];
+CF [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#f3edf8"><FONT POINT-SIZE="9">&#171;module (functions)&#187;</FONT><BR/><B>lesson-conflicts</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ getConflictReasons(a, b)</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ findLessonConflicts(rows)</TD></TR></TABLE>>];
+PR [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#edf5ed"><FONT POINT-SIZE="9">&#171;service&#187;</FONT><BR/><B>PrismaService</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ onModuleInit()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ onModuleDestroy()</TD></TR></TABLE>>];
+DB [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#ededed"><FONT POINT-SIZE="9">&#171;library class&#187;</FONT><BR/><B>PrismaClient</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ $connect()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ $disconnect()</TD></TR></TABLE>>];
+LR [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#e8f4f4"><FONT POINT-SIZE="9">&#171;response class&#187;</FONT><BR/><B>Lesson</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ id: number</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ date: string</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ startTime: string</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ endTime: string</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ discipline: string</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ teacher: string</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ studyGroup: string</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ classroom: string</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ lessonType: string</TD></TR></TABLE>>];
+{rank=same; SC; LC; PC; CC; }
+{rank=same; SS; LS; PS; CS; }
+{rank=same; CF; PR; LR; }
+{rank=same; DB; }
+SC -> SS [style=dashed, arrowhead=vee, label="DI"];
+LC -> LS [style=dashed, arrowhead=vee, label="DI"];
+PC -> PS [style=dashed, arrowhead=vee, label="DI"];
+CC -> CS [style=dashed, arrowhead=vee, label="DI"];
+CC -> PS [style=dashed, arrowhead=vee, label="DI"];
+SS -> PR [style=dashed, arrowhead=vee];
+LS -> PR [style=dashed, arrowhead=vee];
+PS -> PR [style=dashed, arrowhead=vee];
+SS -> CF [style=dashed, arrowhead=vee];
+LS -> CF [style=dashed, arrowhead=vee];
+PS -> LR [style=dashed, arrowhead=vee, label="создаёт"];
+CS -> LR [style=dashed, arrowhead=vee, label="использует"];
+PR -> DB [style=solid, arrowhead=empty, label="extends"];
+}

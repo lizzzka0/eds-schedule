@@ -1,0 +1,75 @@
+@startuml
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam linetype ortho
+top to bottom direction
+title Ключевые классы — аутентификация и авторизация
+class "AuthController" as AC <<controller>> {
+  + login()
+  + me()
+  + logout()
+}
+class "AuthGuard" as AG <<guard>> {
+  + canActivate(context): Promise<boolean>
+}
+class "CsrfGuard" as CG <<guard>> {
+  + canActivate(context): boolean
+}
+interface "CanActivate" as CA <<interface>> {
+  + canActivate(context)
+}
+class "AuthService" as AS <<service>> {
+  + login()
+  + authenticate()
+  + logout()
+  - hashToken()
+  - isValidToken()
+}
+class "PasswordService" as PW <<service>> {
+  + hash()
+  + verify()
+  - deriveKey()
+}
+class "LoginRateLimiterService" as RL <<service>> {
+  + execute<T>()
+  - checkLimit()
+  - recordAttempt()
+}
+class "PrismaService" as PR <<service>> {
+  + onModuleInit()
+  + onModuleDestroy()
+}
+class "User" as U <<Prisma model>> {
+  id: Int
+  username: String
+  passwordHash: String
+  fullName: String
+  role: Role
+  isActive: Boolean
+}
+class "Session" as SE <<Prisma model>> {
+  id: Int
+  userId: Int
+  tokenHash: String
+  createdAt: DateTime
+  expiresAt: DateTime
+  revokedAt: DateTime?
+}
+AC ..> AS : DI
+AC ..> RL : DI
+AC ..> CG : @UseGuards
+AC ..> AG : GET me
+AG ..> AS : DI
+AG ..|> CA : implements
+CG ..|> CA : implements
+AS ..> PW : DI
+AS ..> PR : DI
+PR ..> U : данные
+PR ..> SE : данные
+U "1" -- "0..*" SE
+legend bottom
+  Модели User и Session — модели Prisma, не самостоятельные классы с бизнес-методами. Показаны ключевые поля и зависимости.
+endlegend
+@enduml

@@ -137,7 +137,9 @@ Backend, frontend и PostgreSQL должны быть запущены одно�
 - [Инструкция пользователя](docs/user-guide.md)
 - [Объектная модель](docs/architecture/domain-model.md)
 - [Проектирование базы данных](docs/architecture/database-design.md)
-- [Диаграмма классов](docs/uml/class-diagram.svg)
+- [Диаграмма ключевых классов расписания](docs/uml/class-diagram.svg)
+- [Диаграмма классов аутентификации и авторизации](docs/uml/auth-class-diagram.svg)
+- [Исходная проектная диаграмма (архив)](docs/uml/class-diagram-initial.svg)
 - [ER-диаграмма](docs/uml/er-diagram.svg)
 - [Журнал разработки](docs/development-log.md)
 - [Подробная техническая справка и история этапов](docs/technical-reference.md)
@@ -145,6 +147,7 @@ Backend, frontend и PostgreSQL должны быть запущены одно�
 - [Результаты тестирования backend](docs/testing/backend-test-results.md)
 - [Результаты тестирования frontend](docs/testing/frontend-test-results.md)
 - [Приёмочное тестирование](docs/testing/acceptance-test-results.md)
+- [Повторная локальная проверка перед сдачей](docs/testing/final-verification.md)
 
 ## Ограничения и дальнейшее развитие
 

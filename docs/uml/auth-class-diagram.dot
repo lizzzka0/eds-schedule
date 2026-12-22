@@ -1,0 +1,33 @@
+digraph UML {
+graph [rankdir=TB, bgcolor="white", fontname="DejaVu Sans", fontsize=18, labelloc=t, labeljust=c, nodesep=0.36, ranksep=0.78, pad=0.25, splines=polyline];
+label="Ключевые классы — аутентификация и авторизация";
+node [shape=plain, fontname="DejaVu Sans", fontsize=11];
+edge [fontname="DejaVu Sans", fontsize=9, color="#516479", fontcolor="#394b60", arrowsize=0.8];
+AC [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#eaf1f7"><FONT POINT-SIZE="9">&#171;controller&#187;</FONT><BR/><B>AuthController</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ login()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ me()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ logout()</TD></TR></TABLE>>];
+AG [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#fff1dc"><FONT POINT-SIZE="9">&#171;guard&#187;</FONT><BR/><B>AuthGuard</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ canActivate(context): Promise&lt;boolean&gt;</TD></TR></TABLE>>];
+CG [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#fff1dc"><FONT POINT-SIZE="9">&#171;guard&#187;</FONT><BR/><B>CsrfGuard</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ canActivate(context): boolean</TD></TR></TABLE>>];
+CA [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#f3edf8"><FONT POINT-SIZE="9">&#171;interface&#187;</FONT><BR/><B>CanActivate</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ canActivate(context)</TD></TR></TABLE>>];
+AS [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#edf5ed"><FONT POINT-SIZE="9">&#171;service&#187;</FONT><BR/><B>AuthService</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ login()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ authenticate()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ logout()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">− hashToken()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">− isValidToken()</TD></TR></TABLE>>];
+PW [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#edf5ed"><FONT POINT-SIZE="9">&#171;service&#187;</FONT><BR/><B>PasswordService</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ hash()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ verify()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">− deriveKey()</TD></TR></TABLE>>];
+RL [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#edf5ed"><FONT POINT-SIZE="9">&#171;service&#187;</FONT><BR/><B>LoginRateLimiterService</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ execute&lt;T&gt;()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">− checkLimit()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">− recordAttempt()</TD></TR></TABLE>>];
+PR [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#edf5ed"><FONT POINT-SIZE="9">&#171;service&#187;</FONT><BR/><B>PrismaService</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ onModuleInit()</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ onModuleDestroy()</TD></TR></TABLE>>];
+U [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#e8f4f4"><FONT POINT-SIZE="9">&#171;Prisma model&#187;</FONT><BR/><B>User</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">id: Int</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">username: String</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">passwordHash: String</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">fullName: String</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">role: Role</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">isActive: Boolean</TD></TR></TABLE>>];
+SE [label=<<TABLE BORDER="1" COLOR="#526475" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#e8f4f4"><FONT POINT-SIZE="9">&#171;Prisma model&#187;</FONT><BR/><B>Session</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT">id: Int</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">userId: Int</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">tokenHash: String</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">createdAt: DateTime</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">expiresAt: DateTime</TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">revokedAt: DateTime?</TD></TR></TABLE>>];
+{rank=same; AC; }
+{rank=same; AG; CG; RL; }
+{rank=same; AS; CA; }
+{rank=same; PW; PR; }
+{rank=same; U; SE; }
+AC -> AS [style=dashed, arrowhead=vee, label="DI"];
+AC -> RL [style=dashed, arrowhead=vee, label="DI"];
+AC -> CG [style=dashed, arrowhead=vee, label="@UseGuards"];
+AC -> AG [style=dashed, arrowhead=vee, label="GET me"];
+AG -> AS [style=dashed, arrowhead=vee, label="DI"];
+AG -> CA [style=dashed, arrowhead=empty, label="implements"];
+CG -> CA [style=dashed, arrowhead=empty, label="implements"];
+AS -> PW [style=dashed, arrowhead=vee, label="DI"];
+AS -> PR [style=dashed, arrowhead=vee, label="DI"];
+PR -> U [style=dashed, arrowhead=vee, label="данные"];
+PR -> SE [style=dashed, arrowhead=vee, label="данные"];
+U -> SE [style=solid, arrowhead=none, label="1 : 0..*"];
+}

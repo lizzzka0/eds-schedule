@@ -1971,3 +1971,27 @@ AdminLessonEditor управляет состоянием формы и опер
 ### Отдельный архив (этап №31.1)
 
 `AdminDashboard` подключает `AdminScheduleEditor` с параметром `archiveOnly`. Режим использует прежние REST-контракты чтения версий и удаления завершившейся недели, исключает черновики из списка и не предоставляет редактирование. Отдельные сущности и серверные маршруты не добавлены.
+
+## Итоговая модель реализованной архитектуры (этап 33.2)
+
+Первоначальная UML-диаграмма отражала проектное представление предметной области и предварительный вариант авторизации через JWT. Она сохранена в [архиве](../uml/class-diagram-initial.svg) как результат этапа проектирования, а не как описание готовой реализации.
+
+В итоговом серверном приложении используются:
+
+- AdminSchedulesController / AdminSchedulesService — управление черновиками, публикацией, копированием и архивом;
+- AdminLessonsController / AdminLessonsService — изменение занятий и проверка корректности данных;
+- LessonsController / LessonsService — публичная выдача занятий; отдельный класс Lesson описывает объект ответа API;
+- CalendarController / ICalendarService — экспорт iCalendar;
+- PrismaService, наследующий PrismaClient;
+- функции getConflictReasons и findLessonConflicts модуля lesson-conflicts, а не отдельный класс ConflictChecker;
+- AuthController / AuthService, AuthGuard и CsrfGuard (общий интерфейс CanActivate), PasswordService, LoginRateLimiterService;
+- модели Prisma User и Session. Роль ADMIN проверяется в AuthService; используются серверные сеансы, а не JWT.
+
+Полный состав 14 моделей хранения представлен на [ER-диаграмме](../uml/er-diagram.svg) и в [схеме Prisma](../../backend/prisma/schema.prisma). Модели Prisma не следует отождествлять с отдельными классами с бизнес-методами.
+
+Актуальные диаграммы:
+
+- [Ключевые классы расписания (SVG)](../uml/class-diagram.svg) — [PlantUML](../uml/class-diagram.puml), [DOT](../uml/class-diagram.dot).
+- [Классы аутентификации и авторизации (SVG)](../uml/auth-class-diagram.svg) — [PlantUML](../uml/auth-class-diagram.puml), [DOT](../uml/auth-class-diagram.dot).
+
+На диаграммах показаны ключевые классы, зависимости и выбранные методы; сигнатуры сокращены для читаемости. SVG построены Graphviz из DOT-представления тех же отношений; PlantUML сохранён как альтернативное редактируемое представление.

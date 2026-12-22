@@ -2256,7 +2256,7 @@ cookie в производственной среде.
 
 ### 13.2. Диаграммы
 
-- [UML-диаграмма классов](uml/class-diagram.svg)
+- [UML-диаграмма классов](uml/class-diagram-initial.svg)
 - [Логическая ER-диаграмма](uml/er-diagram.svg)
 - [Физическая ER-диаграмма](uml/database-er-diagram.png)
 
